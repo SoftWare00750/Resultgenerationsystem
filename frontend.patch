@@ -1,0 +1,1856 @@
+diff --git a/result-generation-system/package-lock.json b/result-generation-system/package-lock.json
+index 95c46fe..4d2b53e 100644
+--- a/result-generation-system/package-lock.json
++++ b/result-generation-system/package-lock.json
+@@ -22,6 +22,7 @@
+         "class-variance-authority": "^0.7.1",
+         "clsx": "^2.1.1",
+         "date-fns": "^3.6.0",
++        "heic-to": "^1.6.7",
+         "jspdf": "^4.2.1",
+         "lucide-react": "^0.316.0",
+         "next": "^16.1.6",
+@@ -30,6 +31,7 @@
+         "sonner": "^1.4.0",
+         "tailwind-merge": "^2.6.1",
+         "tailwindcss-animate": "^1.0.7",
++        "utif": "^3.1.0",
+         "zod": "^3.25.76",
+         "zustand": "^4.5.7"
+       },
+@@ -47,6 +49,7 @@
+       "version": "5.2.0",
+       "resolved": "https://registry.npmjs.org/@alloc/quick-lru/-/quick-lru-5.2.0.tgz",
+       "integrity": "sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=10"
+@@ -582,6 +585,7 @@
+       "version": "0.3.13",
+       "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+       "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@jridgewell/sourcemap-codec": "^1.5.0",
+@@ -592,6 +596,7 @@
+       "version": "3.1.2",
+       "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
+       "integrity": "sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=6.0.0"
+@@ -601,12 +606,14 @@
+       "version": "1.5.5",
+       "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.5.5.tgz",
+       "integrity": "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==",
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/@jridgewell/trace-mapping": {
+       "version": "0.3.31",
+       "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+       "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@jridgewell/resolve-uri": "^3.1.0",
+@@ -775,6 +782,7 @@
+       "version": "2.1.5",
+       "resolved": "https://registry.npmjs.org/@nodelib/fs.scandir/-/fs.scandir-2.1.5.tgz",
+       "integrity": "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@nodelib/fs.stat": "2.0.5",
+@@ -788,6 +796,7 @@
+       "version": "2.0.5",
+       "resolved": "https://registry.npmjs.org/@nodelib/fs.stat/-/fs.stat-2.0.5.tgz",
+       "integrity": "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">= 8"
+@@ -797,6 +806,7 @@
+       "version": "1.2.8",
+       "resolved": "https://registry.npmjs.org/@nodelib/fs.walk/-/fs.walk-1.2.8.tgz",
+       "integrity": "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@nodelib/fs.scandir": "2.1.5",
+@@ -1885,7 +1895,7 @@
+       "version": "15.7.15",
+       "resolved": "https://registry.npmjs.org/@types/prop-types/-/prop-types-15.7.15.tgz",
+       "integrity": "sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==",
+-      "devOptional": true,
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/@types/raf": {
+@@ -1899,7 +1909,7 @@
+       "version": "18.3.31",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-18.3.31.tgz",
+       "integrity": "sha512-vfEqpXTvwT91yhmwdfouStN2hSKwTvyRs8qpLfADyrq/kxDw0hZM7Wk9Ug1FELj8hIby+S/+kQCSRFF32nv2Qw==",
+-      "devOptional": true,
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@types/prop-types": "*",
+@@ -1910,7 +1920,7 @@
+       "version": "18.3.7",
+       "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-18.3.7.tgz",
+       "integrity": "sha512-MEe3UeoENYVFXzoXEWsvcpg6ZvlrFNlOQ7EOsvhI3CfAXwzPfO8Qwuxd40nepsYKqyyVQnTdEfv68q91yLcKrQ==",
+-      "devOptional": true,
++      "dev": true,
+       "license": "MIT",
+       "peerDependencies": {
+         "@types/react": "^18.0.0"
+@@ -1933,12 +1943,14 @@
+       "version": "1.3.0",
+       "resolved": "https://registry.npmjs.org/any-promise/-/any-promise-1.3.0.tgz",
+       "integrity": "sha512-7UvmKalWRt1wgjL1RrGxoSJW/0QZFIegpeGvZG9kjp8vrRu55XTHbwnqq2GpXm9uLbcuhxm3IqX9OB4MZR1b2A==",
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/anymatch": {
+       "version": "3.1.3",
+       "resolved": "https://registry.npmjs.org/anymatch/-/anymatch-3.1.3.tgz",
+       "integrity": "sha512-KMReFUr0B4t+D+OBkjR3KYqvocp2XaSzO55UcB6mgQMd3KbcE+mWTyvVV7D/zsdEbNnV6acZUutkiHQXvTr1Rw==",
++      "dev": true,
+       "license": "ISC",
+       "dependencies": {
+         "normalize-path": "^3.0.0",
+@@ -1991,6 +2003,7 @@
+       "version": "5.0.2",
+       "resolved": "https://registry.npmjs.org/arg/-/arg-5.0.2.tgz",
+       "integrity": "sha512-PYjyFOLKQ9y57JvQ6QLo8dAgNqswh8M1RMJYdQduT6xbWSgK36P/Z/v+p888pM69jMMfS8Xd8F6I1kQ/I9HUGg==",
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/aria-hidden": {
+@@ -2103,6 +2116,7 @@
+       "version": "2.3.0",
+       "resolved": "https://registry.npmjs.org/binary-extensions/-/binary-extensions-2.3.0.tgz",
+       "integrity": "sha512-Ceh+7ox5qe7LJuLHoY0feh3pHuUDHAcRUeyL2VYghZwfpkNIy/+8Ocg0a3UuSoYzavmylwuLWQOf3hl0jjMMIw==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=8"
+@@ -2115,6 +2129,7 @@
+       "version": "3.0.3",
+       "resolved": "https://registry.npmjs.org/braces/-/braces-3.0.3.tgz",
+       "integrity": "sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "fill-range": "^7.1.1"
+@@ -2192,6 +2207,7 @@
+       "version": "2.0.1",
+       "resolved": "https://registry.npmjs.org/camelcase-css/-/camelcase-css-2.0.1.tgz",
+       "integrity": "sha512-QOSvevhslijgYwRx6Rv7zKdMF8lbRmx+uQGx2+vDc+KI/eBnsy9kit5aj23AgGu3pa4t9AgwbnXWqS+iOY+2aA==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">= 6"
+@@ -2241,6 +2257,7 @@
+       "version": "3.6.0",
+       "resolved": "https://registry.npmjs.org/chokidar/-/chokidar-3.6.0.tgz",
+       "integrity": "sha512-7VT13fmjotKpGipCW9JEQAusEPE+Ei8nl6/g4FBAmIm0GOOLMua9NDDo/DWp0ZAxCr3cPq5ZpBqmPAQgDda2Pw==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "anymatch": "~3.1.2",
+@@ -2265,6 +2282,7 @@
+       "version": "5.1.2",
+       "resolved": "https://registry.npmjs.org/glob-parent/-/glob-parent-5.1.2.tgz",
+       "integrity": "sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==",
++      "dev": true,
+       "license": "ISC",
+       "dependencies": {
+         "is-glob": "^4.0.1"
+@@ -2341,6 +2359,7 @@
+       "version": "4.1.1",
+       "resolved": "https://registry.npmjs.org/commander/-/commander-4.1.1.tgz",
+       "integrity": "sha512-NOKm8xhkzAjzFx8B2v5OAHT+u5pRQc2UCa2Vq9jYL/31o2wi9mxBA7LIFs3sV5VSC49z6pEhfbMULvShKj26WA==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">= 6"
+@@ -2387,6 +2406,7 @@
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/cssesc/-/cssesc-3.0.0.tgz",
+       "integrity": "sha512-/Tb/JcjK111nNScGob5MNtsntNM1aCNUDipB/TkwZFhyDrrE47SOx/18wF2bbjgc3ZzCSKW1T5nt5EbFoAz/Vg==",
++      "dev": true,
+       "license": "MIT",
+       "bin": {
+         "cssesc": "bin/cssesc"
+@@ -2399,7 +2419,7 @@
+       "version": "3.2.3",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
+       "integrity": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==",
+-      "devOptional": true,
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/date-fns": {
+@@ -2447,12 +2467,14 @@
+       "version": "1.2.2",
+       "resolved": "https://registry.npmjs.org/didyoumean/-/didyoumean-1.2.2.tgz",
+       "integrity": "sha512-gxtyfqMg7GKyhQmb056K7M3xszy/myH8w+B4RT+QXBQsvAOdc3XymqDDPHx1BgPgsdAA5SIifona89YtRATDzw==",
++      "dev": true,
+       "license": "Apache-2.0"
+     },
+     "node_modules/dlv": {
+       "version": "1.1.3",
+       "resolved": "https://registry.npmjs.org/dlv/-/dlv-1.1.3.tgz",
+       "integrity": "sha512-+HlytyjlPKnIG8XuRG8WvmBP8xs8P71y+SKKS6ZXWoEgLuePxtDoUEiH7WkdePWrQ5JBpE6aoVqfZfJUQkjXwA==",
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/dompurify": {
+@@ -2566,6 +2588,7 @@
+       "version": "3.3.3",
+       "resolved": "https://registry.npmjs.org/fast-glob/-/fast-glob-3.3.3.tgz",
+       "integrity": "sha512-7MptL8U0cqcFdzIzwOTHoilX9x5BrNqye7Z/LuC7kCMRio1EMSyqRK3BEAUD7sXRq4iT4AzTVuZdhgQ2TCvYLg==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@nodelib/fs.stat": "^2.0.2",
+@@ -2582,6 +2605,7 @@
+       "version": "5.1.2",
+       "resolved": "https://registry.npmjs.org/glob-parent/-/glob-parent-5.1.2.tgz",
+       "integrity": "sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==",
++      "dev": true,
+       "license": "ISC",
+       "dependencies": {
+         "is-glob": "^4.0.1"
+@@ -2621,6 +2645,7 @@
+       "version": "1.20.1",
+       "resolved": "https://registry.npmjs.org/fastq/-/fastq-1.20.1.tgz",
+       "integrity": "sha512-GGToxJ/w1x32s/D2EKND7kTil4n8OVk/9mycTc4VDza13lOvpUZTGX3mFSCtV9ksdGBVzvsyAVLM6mHFThxXxw==",
++      "dev": true,
+       "license": "ISC",
+       "dependencies": {
+         "reusify": "^1.0.4"
+@@ -2636,6 +2661,7 @@
+       "version": "7.1.1",
+       "resolved": "https://registry.npmjs.org/fill-range/-/fill-range-7.1.1.tgz",
+       "integrity": "sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "to-regex-range": "^5.0.1"
+@@ -2696,6 +2722,7 @@
+       "version": "2.3.3",
+       "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+       "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
++      "dev": true,
+       "hasInstallScript": true,
+       "license": "MIT",
+       "optional": true,
+@@ -2765,6 +2792,7 @@
+       "version": "6.0.2",
+       "resolved": "https://registry.npmjs.org/glob-parent/-/glob-parent-6.0.2.tgz",
+       "integrity": "sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==",
++      "dev": true,
+       "license": "ISC",
+       "dependencies": {
+         "is-glob": "^4.0.3"
+@@ -2824,6 +2852,12 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/heic-to": {
++      "version": "1.6.7",
++      "resolved": "https://registry.npmjs.org/heic-to/-/heic-to-1.6.7.tgz",
++      "integrity": "sha512-GCPYNl86u6eZ7mr2aa+uQB+PrQOVKSBYfH8esovr8kh2c6EYQSDYIJ6uhXSmM2hPC8PdBVJ/Trn0jnfM9H9gvg==",
++      "license": "LGPL-3.0"
++    },
+     "node_modules/hsl-to-hex": {
+       "version": "1.0.0",
+       "resolved": "https://registry.npmjs.org/hsl-to-hex/-/hsl-to-hex-1.0.0.tgz",
+@@ -2881,6 +2915,7 @@
+       "version": "2.1.0",
+       "resolved": "https://registry.npmjs.org/is-binary-path/-/is-binary-path-2.1.0.tgz",
+       "integrity": "sha512-ZMERYes6pDydyuGidse7OsHxtbI7WVeUEozgR/g7rd0xUimYNlvZRE/K2MgZTjWy725IfelLeVcEM97mmtRGXw==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "binary-extensions": "^2.0.0"
+@@ -2893,6 +2928,7 @@
+       "version": "2.16.2",
+       "resolved": "https://registry.npmjs.org/is-core-module/-/is-core-module-2.16.2.tgz",
+       "integrity": "sha512-evOr8xfXKxE6qSR0hSXL2r3sd7ALj8+7jQEUvPYcm5sgZFdJ+AYzT6yNmJenvIYQBgIGwfwz08sL8zoL7yq2BA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "hasown": "^2.0.3"
+@@ -2908,6 +2944,7 @@
+       "version": "2.1.1",
+       "resolved": "https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz",
+       "integrity": "sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=0.10.0"
+@@ -2917,6 +2954,7 @@
+       "version": "4.0.3",
+       "resolved": "https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz",
+       "integrity": "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "is-extglob": "^2.1.1"
+@@ -2929,6 +2967,7 @@
+       "version": "7.0.0",
+       "resolved": "https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz",
+       "integrity": "sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=0.12.0"
+@@ -2962,6 +3001,7 @@
+       "version": "1.21.7",
+       "resolved": "https://registry.npmjs.org/jiti/-/jiti-1.21.7.tgz",
+       "integrity": "sha512-/imKNG4EbWNrVjoNC/1H5/9GFy+tqjGBHCaSsN+P2RnPqjsLmv6UD3Ej+Kj8nBWaRAwyk7kK5ZUc+OEatnTR3A==",
++      "dev": true,
+       "license": "MIT",
+       "bin": {
+         "jiti": "bin/jiti.js"
+@@ -2998,6 +3038,7 @@
+       "version": "3.1.3",
+       "resolved": "https://registry.npmjs.org/lilconfig/-/lilconfig-3.1.3.tgz",
+       "integrity": "sha512-/vlFKAoH5Cgt3Ie+JLhRbwOsCQePABiU3tJ1egGvyQ+33R/vcwM2Zl2QR/LzjsBeItPt3oSVXapn+m4nQDvpzw==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=14"
+@@ -3029,6 +3070,7 @@
+       "version": "1.2.4",
+       "resolved": "https://registry.npmjs.org/lines-and-columns/-/lines-and-columns-1.2.4.tgz",
+       "integrity": "sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==",
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/loose-envify": {
+@@ -3069,6 +3111,7 @@
+       "version": "1.4.1",
+       "resolved": "https://registry.npmjs.org/merge2/-/merge2-1.4.1.tgz",
+       "integrity": "sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">= 8"
+@@ -3078,6 +3121,7 @@
+       "version": "4.0.8",
+       "resolved": "https://registry.npmjs.org/micromatch/-/micromatch-4.0.8.tgz",
+       "integrity": "sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "braces": "^3.0.3",
+@@ -3112,6 +3156,7 @@
+       "version": "2.7.0",
+       "resolved": "https://registry.npmjs.org/mz/-/mz-2.7.0.tgz",
+       "integrity": "sha512-z81GNO7nnYMEhrGh9LeymoE4+Yr0Wn5McHIZMK5cfQCl+NDX08sCZgUc9/6MHni9IWuFLm1Z3HTCXu2z9fN62Q==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "any-promise": "^1.0.0",
+@@ -3261,6 +3306,7 @@
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/normalize-path/-/normalize-path-3.0.0.tgz",
+       "integrity": "sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=0.10.0"
+@@ -3288,6 +3334,7 @@
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/object-hash/-/object-hash-3.0.0.tgz",
+       "integrity": "sha512-RSn9F68PjH9HqtltsSnqYC1XXoWe9Bju5+213R98cNGttag9q9yAOTzdbsqvIa7aNm5WffBZFpWYr2aWrklWAw==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">= 6"
+@@ -3309,6 +3356,7 @@
+       "version": "1.0.7",
+       "resolved": "https://registry.npmjs.org/path-parse/-/path-parse-1.0.7.tgz",
+       "integrity": "sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==",
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/performance-now": {
+@@ -3328,6 +3376,7 @@
+       "version": "2.3.2",
+       "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
+       "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=8.6"
+@@ -3340,6 +3389,7 @@
+       "version": "2.3.0",
+       "resolved": "https://registry.npmjs.org/pify/-/pify-2.3.0.tgz",
+       "integrity": "sha512-udgsAY+fTnvv7kI7aaxbqwWNb0AHiB0qBO89PZKPkoTmGOgdbrHDKD+0B2X4uTfJ/FT1R09r9gTsjUjNJotuog==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=0.10.0"
+@@ -3349,6 +3399,7 @@
+       "version": "4.0.7",
+       "resolved": "https://registry.npmjs.org/pirates/-/pirates-4.0.7.tgz",
+       "integrity": "sha512-TfySrs/5nm8fQJDcBDuUng3VOUKsd7S+zqvbOTiGXHfxX4wK31ard+hoNuvkicM/2YFzlpDgABOevKSsB4G/FA==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">= 6"
+@@ -3366,6 +3417,7 @@
+       "version": "8.5.25",
+       "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.25.tgz",
+       "integrity": "sha512-DTPx3RWSSnWyzLxQnlH0rJP+EW5ekl16ZU4/psbIhA0e53kJfdgaN5vKM+xP7yJtXVu+nfdVFmlgFDEKAe4Pyw==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "opencollective",
+@@ -3394,6 +3446,7 @@
+       "version": "15.1.0",
+       "resolved": "https://registry.npmjs.org/postcss-import/-/postcss-import-15.1.0.tgz",
+       "integrity": "sha512-hpr+J05B2FVYUAXHeK1YyI267J/dDDhMU6B6civm8hSY1jYJnBXxzKDKDswzJmtLHryrjhnDjqqp/49t8FALew==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "postcss-value-parser": "^4.0.0",
+@@ -3411,6 +3464,7 @@
+       "version": "4.1.0",
+       "resolved": "https://registry.npmjs.org/postcss-js/-/postcss-js-4.1.0.tgz",
+       "integrity": "sha512-oIAOTqgIo7q2EOwbhb8UalYePMvYoIeRY2YKntdpFQXNosSu3vLrniGgmH9OKs/qAkfoj5oB3le/7mINW1LCfw==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "opencollective",
+@@ -3436,6 +3490,7 @@
+       "version": "6.0.1",
+       "resolved": "https://registry.npmjs.org/postcss-load-config/-/postcss-load-config-6.0.1.tgz",
+       "integrity": "sha512-oPtTM4oerL+UXmx+93ytZVN82RrlY/wPUV8IeDxFrzIjXOLF1pN+EmKPLbubvKHT2HC20xXsCAH2Z+CKV6Oz/g==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "opencollective",
+@@ -3478,6 +3533,7 @@
+       "version": "6.2.0",
+       "resolved": "https://registry.npmjs.org/postcss-nested/-/postcss-nested-6.2.0.tgz",
+       "integrity": "sha512-HQbt28KulC5AJzG+cZtj9kvKB93CFCdLvog1WFLf1D+xmMvPGlBstkpTEZfK5+AN9hfJocyBFCNiqyS48bpgzQ==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "opencollective",
+@@ -3503,6 +3559,7 @@
+       "version": "6.1.4",
+       "resolved": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-6.1.4.tgz",
+       "integrity": "sha512-bIoJLOmjCO1S9XdY/DcnR5hJxvrDir1PbGChrzXG3vw0/FOliy/fA3dmdhQ441kah4gKv+TwckGzex6wNS5cnQ==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "cssesc": "^3.0.0",
+@@ -3542,6 +3599,7 @@
+       "version": "1.2.3",
+       "resolved": "https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz",
+       "integrity": "sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "github",
+@@ -3668,6 +3726,7 @@
+       "version": "1.0.0",
+       "resolved": "https://registry.npmjs.org/read-cache/-/read-cache-1.0.0.tgz",
+       "integrity": "sha512-Owdv/Ft7IjOgm/i0xvNDZ1LrRANRfew4b2prF3OWMQLxLfu3bS8FVhCsrSCMK4lR56Y9ya+AThoTpDCTxCmpRA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "pify": "^2.3.0"
+@@ -3677,6 +3736,7 @@
+       "version": "3.6.0",
+       "resolved": "https://registry.npmjs.org/readdirp/-/readdirp-3.6.0.tgz",
+       "integrity": "sha512-hOS089on8RduqdbhvQ5Z37A0ESjsqz6qnRcffsMU3495FuTdqSm+7bhJ29JvIOsBDEEnan5DPu9t3To9VRlMzA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "picomatch": "^2.2.1"
+@@ -3705,6 +3765,7 @@
+       "version": "1.22.12",
+       "resolved": "https://registry.npmjs.org/resolve/-/resolve-1.22.12.tgz",
+       "integrity": "sha512-TyeJ1zif53BPfHootBGwPRYT1RUt6oGWsaQr8UyZW/eAm9bKoijtvruSDEmZHm92CwS9nj7/fWttqPCgzep8CA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "es-errors": "^1.3.0",
+@@ -3732,6 +3793,7 @@
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/reusify/-/reusify-1.1.0.tgz",
+       "integrity": "sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "iojs": ">=1.0.0",
+@@ -3752,6 +3814,7 @@
+       "version": "1.2.0",
+       "resolved": "https://registry.npmjs.org/run-parallel/-/run-parallel-1.2.0.tgz",
+       "integrity": "sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==",
++      "dev": true,
+       "funding": [
+         {
+           "type": "github",
+@@ -3930,6 +3993,7 @@
+       "version": "3.35.1",
+       "resolved": "https://registry.npmjs.org/sucrase/-/sucrase-3.35.1.tgz",
+       "integrity": "sha512-DhuTmvZWux4H1UOnWMB3sk0sbaCVOoQZjv8u1rDoTV0HTdGem9hkAZtl4JZy8P2z4Bg0nT+YMeOFyVr4zcG5Tw==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@jridgewell/gen-mapping": "^0.3.2",
+@@ -3952,6 +4016,7 @@
+       "version": "1.0.0",
+       "resolved": "https://registry.npmjs.org/supports-preserve-symlinks-flag/-/supports-preserve-symlinks-flag-1.0.0.tgz",
+       "integrity": "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">= 0.4"
+@@ -3990,6 +4055,7 @@
+       "version": "3.4.19",
+       "resolved": "https://registry.npmjs.org/tailwindcss/-/tailwindcss-3.4.19.tgz",
+       "integrity": "sha512-3ofp+LL8E+pK/JuPLPggVAIaEuhvIz4qNcf3nA1Xn2o/7fb7s/TYpHhwGDv1ZU3PkBluUVaF8PyCHcm48cKLWQ==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@alloc/quick-lru": "^5.2.0",
+@@ -4046,6 +4112,7 @@
+       "version": "3.3.1",
+       "resolved": "https://registry.npmjs.org/thenify/-/thenify-3.3.1.tgz",
+       "integrity": "sha512-RVZSIV5IG10Hk3enotrhvz0T9em6cyHBLkH/YAZuKqd8hRkKhSfCGIcP2KUY0EPxndzANBmNllzWPwak+bheSw==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "any-promise": "^1.0.0"
+@@ -4055,6 +4122,7 @@
+       "version": "1.6.0",
+       "resolved": "https://registry.npmjs.org/thenify-all/-/thenify-all-1.6.0.tgz",
+       "integrity": "sha512-RNxQH/qI8/t3thXJDwcstUO4zeqo64+Uy/+sNVRBx4Xn2OX+OZ9oP+iJnNFqplFra2ZUVeKCSa2oVWi3T4uVmA==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "thenify": ">= 3.1.0 < 4"
+@@ -4073,6 +4141,7 @@
+       "version": "0.2.17",
+       "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+       "integrity": "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "fdir": "^6.5.0",
+@@ -4089,6 +4158,7 @@
+       "version": "6.5.0",
+       "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+       "integrity": "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=12.0.0"
+@@ -4106,6 +4176,7 @@
+       "version": "4.0.5",
+       "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.5.tgz",
+       "integrity": "sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==",
++      "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=12"
+@@ -4118,6 +4189,7 @@
+       "version": "5.0.1",
+       "resolved": "https://registry.npmjs.org/to-regex-range/-/to-regex-range-5.0.1.tgz",
+       "integrity": "sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==",
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "is-number": "^7.0.0"
+@@ -4136,6 +4208,7 @@
+       "version": "0.1.13",
+       "resolved": "https://registry.npmjs.org/ts-interface-checker/-/ts-interface-checker-0.1.13.tgz",
+       "integrity": "sha512-Y/arvbn+rrz3JCKl9C4kVNfTfSm2/mEp5FSz5EsZSANGPSlQrpRI5M4PKF+mJnE52jOO90PnPSc3Ur3bTQw0gA==",
++      "dev": true,
+       "license": "Apache-2.0"
+     },
+     "node_modules/tslib": {
+@@ -4274,6 +4347,15 @@
+         "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+       }
+     },
++    "node_modules/utif": {
++      "version": "3.1.0",
++      "resolved": "https://registry.npmjs.org/utif/-/utif-3.1.0.tgz",
++      "integrity": "sha512-WEo4D/xOvFW53K5f5QTaTbbiORcm2/pCL9P6qmJnup+17eYfKaEhDeX9PeQkuyEoIxlbGklDuGl8xwuXYMrrXQ==",
++      "license": "MIT",
++      "dependencies": {
++        "pako": "^1.0.5"
++      }
++    },
+     "node_modules/util-deprecate": {
+       "version": "1.0.2",
+       "resolved": "https://registry.npmjs.org/util-deprecate/-/util-deprecate-1.0.2.tgz",
+diff --git a/result-generation-system/package.json b/result-generation-system/package.json
+index 8bd903c..83c5e9f 100644
+--- a/result-generation-system/package.json
++++ b/result-generation-system/package.json
+@@ -23,6 +23,7 @@
+     "class-variance-authority": "^0.7.1",
+     "clsx": "^2.1.1",
+     "date-fns": "^3.6.0",
++    "heic-to": "^1.6.7",
+     "jspdf": "^4.2.1",
+     "lucide-react": "^0.316.0",
+     "next": "^16.1.6",
+@@ -31,6 +32,7 @@
+     "sonner": "^1.4.0",
+     "tailwind-merge": "^2.6.1",
+     "tailwindcss-animate": "^1.0.7",
++    "utif": "^3.1.0",
+     "zod": "^3.25.76",
+     "zustand": "^4.5.7"
+   },
+@@ -43,4 +45,4 @@
+     "tailwindcss": "^3.4.1",
+     "typescript": "^5.3.3"
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/result-generation-system/src/app/teacher/results/page.tsx b/result-generation-system/src/app/teacher/results/page.tsx
+index 29a19cf..1f8ea36 100644
+--- a/result-generation-system/src/app/teacher/results/page.tsx
++++ b/result-generation-system/src/app/teacher/results/page.tsx
+@@ -35,10 +35,10 @@ import { useAuthStore } from "@/lib/store/auth-store";
+ import { toast } from "sonner";
+ import {
+   Plus, RefreshCw, Globe, EyeOff,
+-  Trash2, FileText, X, Download,
++  Trash2, FileText, X, Download, Pencil, AlertTriangle,
+ } from "lucide-react";
+ import {
+-  Student, Result, Term, ResultType, Session,
++  Student, Result, Subject, Term, ResultType, Session,
+   AFFECTIVE_TRAITS, PSYCHOMOTOR_SKILLS,
+   HOUSE_OPTIONS, CLUB_OPTIONS, buildDefaultRatings,
+   getSubjectsByCategory, getReportStyle, ReportStyle,
+@@ -75,6 +75,33 @@ const emptySubject = (name: string): AssessmentSubject => ({
+   score: 0, grade: '', remark: '',
+ });
+ 
++// ─── Loading a saved result back into the editor ─────────────────────────────
++const BREAKDOWN_KEYS = [
++  'notes', 'assignment', 'test', 'cat1Total', 'cat2Total', 'examScore', 'midtermCA1', 'midtermCA2',
++] as const;
++const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
++
++/** Saved subject -> editable row. Unknown extra fields on the saved subject are preserved. */
++function toAssessmentSubject(s: Subject): AssessmentSubject {
++  return {
++    ...emptySubject(s.name),
++    ...s,
++    notes: num(s.notes), assignment: num(s.assignment), test: num(s.test),
++    cat1Total: num(s.cat1Total), cat2Total: num(s.cat2Total), examScore: num(s.examScore),
++    midtermCA1: num(s.midtermCA1), midtermCA2: num(s.midtermCA2),
++    score: num(s.score), grade: s.grade ?? '', remark: s.remark ?? '',
++  };
++}
++
++/**
++ * Subjects saved WITHOUT any component scores (only a total). The total stays
++ * as-is until the teacher edits that row, but the component boxes show 0, so
++ * we warn the teacher before they start typing over it.
++ */
++function hasNoBreakdown(s: Subject): boolean {
++  return num(s.score) > 0 && !BREAKDOWN_KEYS.some((k) => typeof s[k] === 'number');
++}
++
+ // ─── Radio rating row ────────────────────────────────────────────────────────
+ function RatingRow({
+   label,
+@@ -264,6 +291,9 @@ export default function TeacherResultsPage() {
+   const [dialogOpen, setDialogOpen] = useState(false);
+   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
++  // When set, the dialog is editing this saved result instead of creating a new one.
++  const [editingResult, setEditingResult] = useState<Result | null>(null);
++  const [legacyRows, setLegacyRows] = useState<string[]>([]);
+   const [activeTab, setActiveTab] = useState("student");
+   const [newSubjectName, setNewSubjectName] = useState("");
+ 
+@@ -342,21 +372,80 @@ export default function TeacherResultsPage() {
+   useEffect(() => { fetchData(); }, [user]);
+ 
+   // ── Student selection ───────────────────────────────────────────────────────
+-  const handleStudentSelect = (studentId: string) => {
+-    const student = students.find(s => s.$id === studentId);
+-    if (!student) return;
+-    setSelectedStudent(student);
+-
+-    // Resolve subjects: class config → fallback
++  // The subjects configured for a class (admin's class config), else the built-in defaults.
++  const resolveSubjectNames = (className: string): string[] => {
+     let subjectNames: string[] = [];
+     try {
+       const stored = JSON.parse(localStorage.getItem(LOCAL_CLASSES_KEY) || '[]');
+-      const match = stored.find((c: any) => c.name === student.class);
++      const match = stored.find((c: any) => c.name === className);
+       if (match?.subjects?.length) subjectNames = match.subjects;
+     } catch { /* ignore */ }
+-    if (!subjectNames.length) subjectNames = getSubjectsByCategory(student.class);
++    if (!subjectNames.length) subjectNames = getSubjectsByCategory(className);
++    return subjectNames;
++  };
++
++  const handleStudentSelect = (studentId: string) => {
++    const student = students.find(s => s.$id === studentId);
++    if (!student) return;
++    setSelectedStudent(student);
++    setSubjects(resolveSubjectNames(student.class).map(name => emptySubject(name)));
++  };
++
++  // Class subjects not on this result yet — offered as one-click "add" chips.
++  const missingClassSubjects = selectedStudent
++    ? resolveSubjectNames(selectedStudent.class).filter(
++        n => !subjects.some(s => s.name.toLowerCase() === n.toLowerCase())
++      )
++    : [];
++
++  const addClassSubject = (name: string) => setSubjects(prev => [...prev, emptySubject(name)]);
+ 
+-    setSubjects(subjectNames.map(name => emptySubject(name)));
++  // ── Edit an existing result ─────────────────────────────────────────────────
++  const openEdit = (r: Result) => {
++    // Use the class the result was saved with (the student may have moved
++    // class since), so the correct report layout / tabs are shown.
++    const base = students.find(s => s.$id === r.studentId);
++    const student: Student = {
++      $id: r.studentId,
++      name: r.studentName,
++      admissionNumber: r.admissionNumber,
++      parentId: base?.parentId ?? '',
++      createdAt: base?.createdAt ?? '',
++      ...base,
++      class: r.class,
++    };
++    setEditingResult(r);
++    setSelectedStudent(student);
++    setFormData({
++      term: r.term,
++      resultType: r.resultType,
++      teacherComment: r.teacherComment ?? '',
++      principalComment: r.principalComment ?? '',
++      house: r.house ?? '',
++      club: r.club ?? '',
++      age: r.age ?? '',
++      gender: r.gender ?? '',
++      dob: r.dob ?? '',
++      height: r.height ?? '',
++      weight: r.weight ?? '',
++      favColor: r.favColor ?? '',
++      classSize: r.classSize ?? '',
++      gradingScaleVariant: r.gradingScaleVariant ?? 'waec',
++    });
++    setAttendance({
++      opened: r.attendance?.opened ?? 140,
++      present: r.attendance?.present ?? 0,
++      absent: r.attendance?.absent ?? 0,
++    });
++    setAffective({ ...buildDefaultRatings(AFFECTIVE_TRAITS), ...(r.affectiveDomain || {}) });
++    setPsychomotor({ ...buildDefaultRatings(PSYCHOMOTOR_SKILLS), ...(r.psychomotorSkills || {}) });
++    setSubjects((r.subjects || []).map(toAssessmentSubject));
++    setLegacyRows((r.subjects || []).filter(hasNoBreakdown).map(s => s.name));
++    setChecklistDomains(r.checklistDomains?.length ? r.checklistDomains : buildDefaultChecklist());
++    setRatedDomains(r.ratedDomains?.length ? r.ratedDomains : buildDefaultRatedDomains());
++    setNewSubjectName('');
++    setActiveTab('scores');
++    setDialogOpen(true);
+   };
+ 
+   // Per-field max marks for each breakdown field
+@@ -422,7 +511,7 @@ export default function TeacherResultsPage() {
+ 
+   // ── Save result ─────────────────────────────────────────────────────────────
+   const handleSave = async () => {
+-    if (!selectedStudent || !user || !activeSession) {
++    if (!selectedStudent || !user || (!editingResult && !activeSession)) {
+       toast.error('Select a student and ensure an active session exists');
+       return;
+     }
+@@ -449,13 +538,46 @@ export default function TeacherResultsPage() {
+     }
+ 
+     try {
++      // ── Editing a saved result: send only what can change ─────────────────
++      if (editingResult) {
++        await resultsService.updateResult(editingResult.$id, {
++          subjects:          isChecklistOnly ? [] : subjects,
++          teacherComment:    formData.teacherComment,
++          principalComment:  formData.principalComment,
++          attendance,
++          affectiveDomain:   reportStyle === 'nursery' || isChecklistOnly ? undefined : affective,
++          psychomotorSkills: reportStyle === 'nursery' || isChecklistOnly ? undefined : psychomotor,
++          house:             formData.house,
++          club:              formData.club,
++          age:               formData.age,
++          gender:            formData.gender,
++          dob:               formData.dob,
++          height:            formData.height,
++          weight:            formData.weight,
++          favColor:          formData.favColor,
++          classSize:         formData.classSize,
++          gradingScaleVariant: reportStyle === 'standard' ? formData.gradingScaleVariant : undefined,
++          checklistDomains:  isChecklistOnly ? checklistDomains : undefined,
++          ratedDomains:      reportStyle === 'nursery' && !isMidterm ? ratedDomains : undefined,
++        });
++        toast.success(
++          editingResult.published
++            ? 'Result updated — parents will now see the corrected version'
++            : 'Result updated successfully'
++        );
++        setDialogOpen(false);
++        resetForm();
++        fetchData();
++        return;
++      }
++
+       const saved = await resultsService.createResult({
+         studentId:       selectedStudent.$id,
+         studentName:     selectedStudent.name,
+         admissionNumber: selectedStudent.admissionNumber,
+         class:           selectedStudent.class,
+         term:            formData.term,
+-        session:         activeSession.year,
++        session:         activeSession!.year,
+         resultType:      formData.resultType,
+         subjects:        isChecklistOnly ? [] : subjects,
+         totalScore:      calculatedTotalScore,
+@@ -510,6 +632,8 @@ export default function TeacherResultsPage() {
+     setChecklistDomains(buildDefaultChecklist());
+     setRatedDomains(buildDefaultRatedDomains());
+     setNewSubjectName('');
++    setEditingResult(null);
++    setLegacyRows([]);
+     setActiveTab('student');
+   };
+ 
+@@ -604,12 +728,35 @@ export default function TeacherResultsPage() {
+               </DialogTrigger>
+               <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
+                 <DialogHeader>
+-                  <DialogTitle>Create New Result</DialogTitle>
++                  <DialogTitle>{editingResult ? 'Edit Result' : 'Create New Result'}</DialogTitle>
+                   <DialogDescription>
+-                    Fill in all tabs — Session: {activeSession?.year}
++                    {editingResult
++                      ? `${editingResult.studentName} — ${editingResult.term} Term ${editingResult.resultType}, Session ${editingResult.session}`
++                      : `Fill in all tabs — Session: ${activeSession?.year}`}
+                   </DialogDescription>
+                 </DialogHeader>
+ 
++                {editingResult?.published && (
++                  <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
++                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
++                    <span>
++                      This result is <strong>published</strong>. Saving your changes updates what the parent
++                      sees straight away. Use the Unpublish button in the table first if you want to
++                      review privately.
++                    </span>
++                  </div>
++                )}
++                {editingResult && legacyRows.length > 0 && (
++                  <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
++                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
++                    <span>
++                      {legacyRows.join(', ')} {legacyRows.length === 1 ? 'was' : 'were'} saved with a total
++                      only (no component scores). The total is kept as it is, but if you change that
++                      row you will need to re-enter all of its component scores.
++                    </span>
++                  </div>
++                )}
++
+                 <Tabs value={activeTab} onValueChange={setActiveTab}>
+                   <TabsList className="grid w-full grid-cols-4">
+                     <TabsTrigger value="student">1. Student</TabsTrigger>
+@@ -621,19 +768,32 @@ export default function TeacherResultsPage() {
+                   {/* ── Tab 1: Student info ── */}
+                   <TabsContent value="student" className="space-y-4 pt-4">
+                     <div className="space-y-2">
+-                      <Label>Select Student *</Label>
+-                      <Select value={selectedStudent?.$id || ''} onValueChange={handleStudentSelect}>
+-                        <SelectTrigger>
+-                          <SelectValue placeholder="Choose a student" />
+-                        </SelectTrigger>
+-                        <SelectContent>
+-                          {students.map(s => (
+-                            <SelectItem key={s.$id} value={s.$id}>
+-                              {s.name} ({s.admissionNumber}) — {s.class}
+-                            </SelectItem>
+-                          ))}
+-                        </SelectContent>
+-                      </Select>
++                      <Label>{editingResult ? 'Student' : 'Select Student *'}</Label>
++                      {editingResult ? (
++                        <>
++                          <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
++                            {editingResult.studentName} ({editingResult.admissionNumber}) — {editingResult.class}
++                          </div>
++                          <p className="text-xs text-muted-foreground">
++                            The student, term, result type and session identify this result (and its class
++                            ranking), so they can&apos;t be changed here. If one of them is wrong, delete this
++                            result and create it again.
++                          </p>
++                        </>
++                      ) : (
++                        <Select value={selectedStudent?.$id || ''} onValueChange={handleStudentSelect}>
++                          <SelectTrigger>
++                            <SelectValue placeholder="Choose a student" />
++                          </SelectTrigger>
++                          <SelectContent>
++                            {students.map(s => (
++                              <SelectItem key={s.$id} value={s.$id}>
++                                {s.name} ({s.admissionNumber}) — {s.class}
++                              </SelectItem>
++                            ))}
++                          </SelectContent>
++                        </Select>
++                      )}
+                     </div>
+ 
+                     {selectedStudent && (
+@@ -641,7 +801,7 @@ export default function TeacherResultsPage() {
+                         <div className="grid grid-cols-2 gap-4">
+                           <div className="space-y-2">
+                             <Label>Term *</Label>
+-                            <Select value={formData.term} onValueChange={v => setFormData(f => ({ ...f, term: v as Term }))}>
++                            <Select value={formData.term} disabled={!!editingResult} onValueChange={v => setFormData(f => ({ ...f, term: v as Term }))}>
+                               <SelectTrigger><SelectValue /></SelectTrigger>
+                               <SelectContent>
+                                 <SelectItem value="First">First Term</SelectItem>
+@@ -654,6 +814,7 @@ export default function TeacherResultsPage() {
+                             <Label>Result Type *</Label>
+                             <Select
+                               value={formData.resultType}
++                              disabled={!!editingResult}
+                               onValueChange={v => {
+                                 const type = v as ResultType;
+                                 setFormData(f => ({ ...f, resultType: type }));
+@@ -833,6 +994,24 @@ export default function TeacherResultsPage() {
+                           </Button>
+                         </div>
+ 
++                        {missingClassSubjects.length > 0 && (
++                          <div className="flex flex-wrap items-center gap-2 text-xs">
++                            <span className="text-muted-foreground">Class subjects not on this result:</span>
++                            {missingClassSubjects.map(name => (
++                              <Button
++                                key={name}
++                                type="button"
++                                variant="outline"
++                                size="sm"
++                                className="h-7 px-2 text-xs"
++                                onClick={() => addClassSubject(name)}
++                              >
++                                <Plus className="mr-1 h-3 w-3" />{name}
++                              </Button>
++                            ))}
++                          </div>
++                        )}
++
+                         <p className="text-xs text-muted-foreground -mt-1">
+                           {isMidterm
+                             ? 'Enter 1st C.A. (max 10) + 2nd C.A. (max 10) for each subject. Total = 20, graded as a percentage.'
+@@ -1063,7 +1242,7 @@ export default function TeacherResultsPage() {
+                     <DialogFooter className="gap-2 pt-4">
+                       <Button variant="outline" onClick={() => setActiveTab('report')} disabled={saving}>← Back</Button>
+                       <Button onClick={handleSave} disabled={saving}>
+-                        {saving ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</> : 'Save Result'}
++                        {saving ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</> : editingResult ? 'Save Changes' : 'Save Result'}
+                       </Button>
+                     </DialogFooter>
+                   </TabsContent>
+@@ -1077,7 +1256,7 @@ export default function TeacherResultsPage() {
+         <Card>
+           <CardHeader>
+             <CardTitle>My Results</CardTitle>
+-            <CardDescription>Publish results to make them visible to parents</CardDescription>
++            <CardDescription>Edit a result to fix errors or add scores, and publish it to make it visible to parents</CardDescription>
+           </CardHeader>
+           <CardContent>
+             {loading ? (
+@@ -1123,13 +1302,16 @@ export default function TeacherResultsPage() {
+                         </TableCell>
+                         <TableCell className="text-right">
+                           <div className="flex justify-end gap-2">
+-                            <Button variant="ghost" size="icon" onClick={() => handlePublishToggle(r)}>
++                            <Button variant="ghost" size="icon" title="Edit result" aria-label="Edit result" onClick={() => openEdit(r)}>
++                              <Pencil className="h-4 w-4" />
++                            </Button>
++                            <Button variant="ghost" size="icon" title={r.published ? 'Unpublish' : 'Publish'} aria-label={r.published ? 'Unpublish result' : 'Publish result'} onClick={() => handlePublishToggle(r)}>
+                               {r.published ? <EyeOff className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+                             </Button>
+-                            <Button variant="ghost" size="icon" onClick={() => handleDownload(r)} disabled={downloading === r.$id}>
++                            <Button variant="ghost" size="icon" title="Download PDF" aria-label="Download PDF" onClick={() => handleDownload(r)} disabled={downloading === r.$id}>
+                               <Download className="h-4 w-4" />
+                             </Button>
+-                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => { setSelectedResult(r); setDeleteDialogOpen(true); }}>
++                            <Button variant="ghost" size="icon" className="text-destructive" title="Delete result" aria-label="Delete result" onClick={() => { setSelectedResult(r); setDeleteDialogOpen(true); }}>
+                               <Trash2 className="h-4 w-4" />
+                             </Button>
+                           </div>
+diff --git a/result-generation-system/src/app/teacher/students/page.tsx b/result-generation-system/src/app/teacher/students/page.tsx
+index 1f00a38..80cfb5c 100644
+--- a/result-generation-system/src/app/teacher/students/page.tsx
++++ b/result-generation-system/src/app/teacher/students/page.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useEffect, useState } from "react";
++import { useEffect, useRef, useState } from "react";
+ import { DashboardLayout } from "@/components/layout/DashboardLayout";
+ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+@@ -17,18 +17,29 @@ import { toast } from "sonner";
+ import { Student, User, CLASS_OPTIONS } from "@/lib/types";
+ import { EmptyState } from "@/components/shared/EmptyState";
+ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+-import { Plus, Edit, Trash2, RefreshCw, GraduationCap, UserIcon } from 'lucide-react';
++import { Plus, Edit, Trash2, RefreshCw, GraduationCap, UserIcon, Loader2, X, Camera } from 'lucide-react';
++import { IMAGE_ACCEPT, ImageUploadError, processImageFile } from '@/lib/imageUpload';
+ 
+ // Extending local variant interface safely to include base64 images
+ interface ExtendedStudent extends Student {
+   photo?: string;
+ }
+ 
++// Radix <Select.Item> cannot have an empty value, so "no parent linked" uses a sentinel.
++const NO_PARENT = '__none__';
++
+ export default function TeacherStudentsPage() {
+   const { user } = useAuthStore();
+   const [students, setStudents] = useState<ExtendedStudent[]>([]);
+   const [loading, setLoading] = useState(true);
+   const [parents, setParents] = useState<User[]>([]);
++  const [parentsError, setParentsError] = useState<string | null>(null);
++  const [photoProcessing, setPhotoProcessing] = useState(false);
++  // Only send the photo to the server when the teacher actually changed it, so
++  // editing a student's name never wipes (or needlessly re-uploads) their photo.
++  const [photoTouched, setPhotoTouched] = useState(false);
++  const [photoNote, setPhotoNote] = useState<string | null>(null);
++  const photoInputRef = useRef<HTMLInputElement>(null);
+   const [dialogOpen, setDialogOpen] = useState(false);
+   const [editingStudent, setEditingStudent] = useState<ExtendedStudent | null>(null);
+   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+@@ -61,12 +72,21 @@ export default function TeacherStudentsPage() {
+     setLoading(true);
+     try {
+       const classes = await classesService.getClassesByTeacher(user.$id);
+-      const [, usersData] = await Promise.all([
++      // Parents who registered under THIS school (same admin) — via the
++      // teacher-allowed endpoint. (getAllUsers is admin-only, so for a teacher
++      // it always failed silently and left this list empty.)
++      const [, parentsData] = await Promise.all([
+         studentsService.getAllStudents().catch(() => []),
+-        authService.getAllUsers().catch(() => []),
++        authService
++          .getSchoolParents()
++          .then((list) => { setParentsError(null); return list; })
++          .catch((e: any) => {
++            setParentsError(e?.message || 'Could not load the list of parents.');
++            return [] as User[];
++          }),
+       ]);
+-      
+-      setParents(usersData.filter(u => u.role === 'parent'));
++
++      setParents(parentsData);
+ 
+       let allRemoteStudents: ExtendedStudent[] = [];
+       try {
+@@ -117,52 +137,42 @@ export default function TeacherStudentsPage() {
+     fetchData();
+   }, [user]);
+ 
+-  // Resize + compress the photo before storing it. Raw phone photos are
+-  // 3-8MB; as base64 that is too big for proxies, localStorage and the
+-  // Sheets fallback (50k chars/cell), which is what made photos vanish.
+-  const compressImage = (file: File, maxSize = 320, quality = 0.8): Promise<string> =>
+-    new Promise((resolve, reject) => {
+-      const reader = new FileReader();
+-      reader.onerror = () => reject(new Error("Could not read image"));
+-      reader.onload = () => {
+-        const img = new window.Image();
+-        img.onerror = () => reject(new Error("Unsupported image format"));
+-        img.onload = () => {
+-          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+-          const canvas = document.createElement("canvas");
+-          canvas.width = Math.round(img.width * scale);
+-          canvas.height = Math.round(img.height * scale);
+-          const ctx = canvas.getContext("2d");
+-          if (!ctx) return reject(new Error("Canvas unavailable"));
+-          ctx.fillStyle = "#fff";
+-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+-          resolve(canvas.toDataURL("image/jpeg", quality));
+-        };
+-        img.src = reader.result as string;
+-      };
+-      reader.readAsDataURL(file);
+-    });
+-
++  // Any image type is accepted: the file is identified from its bytes, decoded
++  // (HEIC / TIFF included), rotated upright, shrunk and re-encoded as a small
++  // JPEG — see lib/imageUpload.ts. Raw phone photos are 3-12MB, far too big for
++  // proxies, localStorage and the Sheets fallback (50k chars/cell).
+   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+-    const file = e.target.files?.[0];
++    const input = e.target;
++    const file = input.files?.[0];
+     if (!file) return;
+ 
+-    if (file.size > 10 * 1024 * 1024) {
+-      toast.error("Image file size must not exceed 10MB");
+-      e.target.value = "";
+-      return;
+-    }
+-
++    setPhotoProcessing(true);
++    setPhotoNote(null);
+     try {
+-      const photo = await compressImage(file);
+-      setFormData((prev) => ({ ...prev, photo }));
++      const result = await processImageFile(file);
++      setFormData((prev) => ({ ...prev, photo: result.dataUrl }));
++      setPhotoTouched(true);
++      const converted = !['JPEG', 'PNG'].includes(result.detectedFormat);
++      setPhotoNote(converted ? `${result.detectedFormat} photo converted automatically.` : null);
+     } catch (err: any) {
+-      toast.error(err.message || "Could not process this image");
+-      e.target.value = "";
++      toast.error(
++        err instanceof ImageUploadError
++          ? err.message
++          : 'Could not process this image. Please try a different photo.'
++      );
++    } finally {
++      setPhotoProcessing(false);
++      input.value = '';   // allow re-selecting the same file after an error
+     }
+   };
+ 
++  const handleRemovePhoto = () => {
++    setFormData((prev) => ({ ...prev, photo: '' }));
++    setPhotoTouched(true);   // '' tells the server to delete the stored photo
++    setPhotoNote(null);
++    if (photoInputRef.current) photoInputRef.current.value = '';
++  };
++
+   // localStorage is only a backup copy and has a ~5MB quota: never put
+   // photos in it, and never let a quota error break saving a student.
+   const saveLocalBackup = (list: ExtendedStudent[]) => {
+@@ -177,6 +187,11 @@ export default function TeacherStudentsPage() {
+   const handleSubmit = async (e: React.FormEvent) => {
+     e.preventDefault();
+ 
++    if (photoProcessing) {
++      toast.info('Please wait — the photo is still being processed.');
++      return;
++    }
++
+     try {
+       const uniqueCheck = students.some(
+         s => s.admissionNumber === formData.admissionNumber && (!editingStudent || s.$id !== editingStudent.$id)
+@@ -197,8 +212,18 @@ export default function TeacherStudentsPage() {
+       // result to it — Postgres rejects the id outright. So if the backend
+       // call fails, we report the real error instead of faking success.
+       if (editingStudent) {
+-        const updated = await studentsService.updateStudent(editingStudent.$id, formData);
+-        const updatedTarget: ExtendedStudent = { ...editingStudent, ...formData, ...updated, photo: (updated as ExtendedStudent).photo || formData.photo || editingStudent.photo };
++        const updated = await studentsService.updateStudent(editingStudent.$id, {
++          ...formData,
++          photo: photoTouched ? formData.photo : undefined,   // undefined = keep current photo
++        });
++        const updatedTarget: ExtendedStudent = {
++          ...editingStudent,
++          ...formData,
++          ...updated,
++          photo: photoTouched
++            ? ((updated as ExtendedStudent).photo || formData.photo || undefined)
++            : ((updated as ExtendedStudent).photo || editingStudent.photo),
++        };
+ 
+         updatedStudentsList = updatedStudentsList.map(s => s.$id === editingStudent.$id ? updatedTarget : s);
+         toast.success('Student updated successfully');
+@@ -264,6 +289,8 @@ export default function TeacherStudentsPage() {
+       address: student.address || '',
+       photo: student.photo || '',
+     });
++    setPhotoTouched(false);
++    setPhotoNote(null);
+     setDialogOpen(true);
+   };
+ 
+@@ -286,13 +313,30 @@ export default function TeacherStudentsPage() {
+       photo: '',
+     });
+     setEditingStudent(null);
++    setPhotoTouched(false);
++    setPhotoNote(null);
++    setPhotoProcessing(false);
+   };
+ 
+   const getParentName = (parentId: string) => {
++    if (!parentId) return 'Not linked';
+     const parent = parents.find(p => p.$id === parentId);
+     return parent?.name || 'Unknown';
+   };
+ 
++  // Picking a registered parent also pre-fills the guardian contact fields,
++  // but only where the teacher hasn't typed anything yet.
++  const handleParentSelect = (value: string) => {
++    const parentId = value === NO_PARENT ? '' : value;
++    const parent = parents.find(p => p.$id === parentId);
++    setFormData((prev) => ({
++      ...prev,
++      parentId,
++      guardianName: prev.guardianName || parent?.name || '',
++      guardianPhone: prev.guardianPhone || parent?.phone || '',
++    }));
++  };
++
+   return (
+     <DashboardLayout role="teacher">
+       <div className="space-y-6">
+@@ -321,29 +365,63 @@ export default function TeacherStudentsPage() {
+                 </DialogHeader>
+                 <form onSubmit={handleSubmit}>
+                   <div className="grid gap-4 py-4">
+-                    {/* Photo Upload Zone */}
++                    {/* Photo Upload Zone — every image type is accepted */}
+                     <div className="flex flex-col items-center justify-center gap-3 bg-muted/30 p-4 rounded-lg border border-dashed">
+                       <Label className="text-sm font-semibold">Student Photograph</Label>
+                       <div className="relative h-24 w-24 rounded-full border bg-background overflow-hidden flex items-center justify-center shadow-inner">
+                         {formData.photo ? (
+-                          <img 
+-                            src={formData.photo} 
+-                            alt="Student preview" 
++                          <img
++                            src={formData.photo}
++                            alt="Student preview"
+                             className="h-full w-full object-cover"
+                           />
+                         ) : (
+                           <UserIcon className="h-12 w-12 text-muted-foreground/60" />
+                         )}
++                        {photoProcessing && (
++                          <div className="absolute inset-0 flex items-center justify-center bg-background/80">
++                            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
++                          </div>
++                        )}
+                       </div>
+-                      <div className="text-center space-y-1">
+-                        <Input 
++                      <div className="text-center space-y-2">
++                        <div className="flex flex-wrap items-center justify-center gap-2">
++                          <Button
++                            type="button"
++                            variant="outline"
++                            size="sm"
++                            disabled={photoProcessing}
++                            onClick={() => photoInputRef.current?.click()}
++                          >
++                            <Camera className="mr-2 h-4 w-4" />
++                            {formData.photo ? 'Change photo' : 'Choose photo'}
++                          </Button>
++                          {formData.photo && (
++                            <Button
++                              type="button"
++                              variant="ghost"
++                              size="sm"
++                              disabled={photoProcessing}
++                              onClick={handleRemovePhoto}
++                            >
++                              <X className="mr-1 h-4 w-4" />
++                              Remove
++                            </Button>
++                          )}
++                        </div>
++                        <input
++                          ref={photoInputRef}
+                           id="photo"
+                           type="file"
+-                          accept="image/*"
++                          accept={IMAGE_ACCEPT}
+                           onChange={handlePhotoChange}
+-                          className="max-w-xs h-9 text-xs file:text-xs"
++                          className="hidden"
+                         />
+-                        <p className="text-[10px] text-muted-foreground">Photo is automatically resized</p>
++                        <p className="text-[11px] text-muted-foreground">
++                          {photoProcessing
++                            ? 'Processing photo…'
++                            : photoNote || 'Any image type works (JPG, PNG, HEIC, WebP, GIF, TIFF…). It is resized automatically.'}
++                        </p>
+                       </div>
+                     </div>
+ 
+@@ -416,22 +494,42 @@ export default function TeacherStudentsPage() {
+                         />
+                       </div>
+                       <div className="space-y-2">
+-                        <Label htmlFor="parent">Parent/Guardian *</Label>
+-                        <Select 
+-                          value={formData.parentId} 
+-                          onValueChange={(value) => setFormData({ ...formData, parentId: value })}
++                        <Label htmlFor="parent">Parent / Guardian</Label>
++                        <Select
++                          value={formData.parentId || NO_PARENT}
++                          onValueChange={handleParentSelect}
+                         >
+                           <SelectTrigger id="parent">
+-                            <SelectValue placeholder="Select parent" />
++                            <SelectValue placeholder="Select parent / guardian" />
+                           </SelectTrigger>
+                           <SelectContent>
++                            <SelectItem value={NO_PARENT}>No parent linked yet</SelectItem>
++                            {/* keep the current link visible even if that account isn't in the list */}
++                            {formData.parentId && !parents.some(p => p.$id === formData.parentId) && (
++                              <SelectItem value={formData.parentId}>Currently linked parent</SelectItem>
++                            )}
+                             {parents.map((parent) => (
+                               <SelectItem key={parent.$id} value={parent.$id}>
+-                                {parent.name}
++                                {parent.name}{parent.email ? ` — ${parent.email}` : ''}
+                               </SelectItem>
+                             ))}
+                           </SelectContent>
+                         </Select>
++                        {parentsError ? (
++                          <p className="text-[11px] text-destructive">
++                            Couldn&apos;t load parents: {parentsError}{' '}
++                            <button type="button" className="underline" onClick={fetchData}>Retry</button>
++                          </p>
++                        ) : parents.length === 0 && !loading ? (
++                          <p className="text-[11px] text-muted-foreground">
++                            No parents have registered under your school yet. Ask your admin for a parent
++                            registration code — you can link the parent later by editing the student.
++                          </p>
++                        ) : (
++                          <p className="text-[11px] text-muted-foreground">
++                            Parents who registered with your school&apos;s code ({parents.length}).
++                          </p>
++                        )}
+                       </div>
+                     </div>
+ 
+@@ -467,8 +565,8 @@ export default function TeacherStudentsPage() {
+                     <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                       Cancel
+                     </Button>
+-                    <Button type="submit">
+-                      {editingStudent ? 'Update' : 'Create'}
++                    <Button type="submit" disabled={photoProcessing}>
++                      {photoProcessing ? 'Processing photo…' : editingStudent ? 'Update' : 'Create'}
+                     </Button>
+                   </DialogFooter>
+                 </form>
+diff --git a/result-generation-system/src/lib/imageUpload.ts b/result-generation-system/src/lib/imageUpload.ts
+new file mode 100644
+index 0000000..c98aae0
+--- /dev/null
++++ b/result-generation-system/src/lib/imageUpload.ts
+@@ -0,0 +1,351 @@
++/**
++ * lib/imageUpload.ts
++ *
++ * Turns ANY image file a user picks (JPG, PNG, GIF, WebP, AVIF, BMP, ICO, SVG,
++ * iPhone HEIC/HEIF, TIFF, …) into one small, web-safe JPEG data URL that is
++ * cheap to store and renders everywhere.
++ *
++ * Why this exists
++ * ───────────────
++ * The old student-photo code drew the file onto a <canvas> through an <img>
++ * element, which only works for formats the *browser* happens to decode.
++ * Anything else — most importantly iPhone photos (HEIC), but also TIFF, or
++ * files whose MIME type is empty/wrong — failed with "Unsupported image
++ * format". This module:
++ *
++ *   1. Identifies the file from its first bytes (magic numbers), so a wrong
++ *      or missing extension / MIME type doesn't matter.
++ *   2. Tries the browser's own decoder first (fast; also honours the camera's
++ *      EXIF rotation so portrait photos aren't sideways).
++ *   3. Falls back to bundled decoders when the browser can't read the file:
++ *      HEIC/HEIF (`heic-to`) and TIFF (`utif`). Both are loaded lazily, so
++ *      they cost nothing unless someone actually picks such a file.
++ *   4. Scales the picture down and re-encodes it as JPEG, stepping quality /
++ *      size down until it fits the storage budget (see `maxChars`).
++ */
++
++/** Value for an <input type="file" accept="…">: every image type, by MIME and by extension. */
++export const IMAGE_ACCEPT = [
++  'image/*',
++  '.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.apng', '.gif', '.webp', '.avif',
++  '.bmp', '.ico', '.cur', '.svg', '.tif', '.tiff', '.heic', '.heif', '.hif',
++  '.jp2', '.jxl',
++].join(',');
++
++export class ImageUploadError extends Error {
++  code: 'not-image' | 'empty' | 'too-large' | 'undecodable';
++  constructor(code: ImageUploadError['code'], message: string) {
++    super(message);
++    this.name = 'ImageUploadError';
++    this.code = code;
++  }
++}
++
++export interface ProcessImageOptions {
++  /** Longest side of the output in px. Default 400. */
++  maxSize?: number;
++  /** Starting JPEG quality 0-1. Default 0.85. */
++  quality?: number;
++  /**
++   * Upper bound on the data-URL length (characters). Default 45 000 — safely
++   * under the 50 000-character Google Sheets cell limit that the backend's
++   * overflow store has to respect.
++   */
++  maxChars?: number;
++  /** Reject source files bigger than this many bytes. Default 40 MB. */
++  maxFileBytes?: number;
++}
++
++export interface ProcessedImage {
++  dataUrl: string;
++  width: number;
++  height: number;
++  originalName: string;
++  originalType: string;
++  originalSize: number;
++  /** Human label of the detected source format, e.g. "HEIC". */
++  detectedFormat: string;
++}
++
++// ─── Format detection ────────────────────────────────────────────────────────
++
++type Kind =
++  | 'jpeg' | 'png' | 'gif' | 'webp' | 'bmp' | 'ico' | 'tiff' | 'heic' | 'avif' | 'svg'
++  | 'jp2' | 'jxl' | 'unknown';
++
++const EXT_TO_KIND: Record<string, Kind> = {
++  jpg: 'jpeg', jpeg: 'jpeg', jpe: 'jpeg', jfif: 'jpeg', png: 'png', apng: 'png', gif: 'gif',
++  webp: 'webp', avif: 'avif', bmp: 'bmp', ico: 'ico', cur: 'ico', svg: 'svg',
++  tif: 'tiff', tiff: 'tiff', heic: 'heic', heif: 'heic', hif: 'heic', jp2: 'jp2', jxl: 'jxl',
++};
++
++const KIND_LABEL: Record<Kind, string> = {
++  jpeg: 'JPEG', png: 'PNG', gif: 'GIF', webp: 'WebP', bmp: 'BMP', ico: 'ICO', tiff: 'TIFF',
++  heic: 'HEIC', avif: 'AVIF', svg: 'SVG', jp2: 'JPEG 2000', jxl: 'JPEG XL', unknown: 'image',
++};
++
++function extensionOf(name: string): string {
++  const m = /\.([a-z0-9]+)$/i.exec(name || '');
++  return m ? m[1].toLowerCase() : '';
++}
++
++const ascii = (bytes: Uint8Array, start: number, end: number) =>
++  String.fromCharCode(...Array.from(bytes.slice(start, end)));
++
++/** Identify a file from its leading bytes. Exported for tests. */
++export function sniffBytes(bytes: Uint8Array): Kind {
++  const b = bytes;
++  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
++  if (b.length >= 8 && b[0] === 0x89 && ascii(b, 1, 4) === 'PNG') return 'png';
++  if (b.length >= 6 && ascii(b, 0, 3) === 'GIF') return 'gif';
++  if (b.length >= 12 && ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 12) === 'WEBP') return 'webp';
++  if (b.length >= 2 && b[0] === 0x42 && b[1] === 0x4d) return 'bmp';
++  if (b.length >= 4 && b[0] === 0 && b[1] === 0 && (b[2] === 1 || b[2] === 2) && b[3] === 0) return 'ico';
++  if (
++    b.length >= 4 &&
++    ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a && b[3] === 0) ||
++      (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 0x2a))
++  ) return 'tiff';
++  if (b.length >= 12 && ascii(b, 4, 8) === 'ftyp') {
++    const brand = ascii(b, 8, 12);
++    if (['avif', 'avis'].includes(brand)) return 'avif';
++    if (['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'msf1'].includes(brand)) return 'heic';
++  }
++  if (b.length >= 12 && b[0] === 0 && b[1] === 0 && b[2] === 0 && b[3] === 0x0c && ascii(b, 4, 8) === 'jP  ') return 'jp2';
++  if (b.length >= 2 && b[0] === 0xff && b[1] === 0x0a) return 'jxl';
++  const head = ascii(b, 0, Math.min(b.length, 512)).toLowerCase();
++  if (head.includes('<svg') || (head.trimStart().startsWith('<?xml') && head.includes('svg'))) return 'svg';
++  return 'unknown';
++}
++
++/** Leading bytes of common NON-image files, so e.g. a PDF renamed ".jpg" is rejected clearly. */
++export function looksLikeKnownNonImage(b: Uint8Array): boolean {
++  if (b.length >= 4 && ascii(b, 0, 4) === '%PDF') return true;                       // PDF
++  if (b.length >= 2 && b[0] === 0x50 && b[1] === 0x4b) return true;                  // ZIP / Office / APK
++  if (b.length >= 2 && b[0] === 0x4d && b[1] === 0x5a) return true;                  // Windows executable
++  if (b.length >= 2 && b[0] === 0x1f && b[1] === 0x8b) return true;                  // gzip
++  if (b.length >= 4 && b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) return true; // legacy Office
++  const head = ascii(b, 0, Math.min(b.length, 64)).trimStart().toLowerCase();
++  return head.startsWith('<!doctype') || head.startsWith('<html') || head.startsWith('{\\rtf');
++}
++
++async function detectKind(file: File): Promise<Kind> {
++  let kind: Kind = 'unknown';
++  try {
++    const head = new Uint8Array(await file.slice(0, 512).arrayBuffer());
++    kind = sniffBytes(head);
++    if (kind === 'unknown' && looksLikeKnownNonImage(head)) return 'unknown';
++  } catch { /* fall through to name / MIME */ }
++  if (kind !== 'unknown') return kind;
++
++  const byExt = EXT_TO_KIND[extensionOf(file.name)];
++  if (byExt) return byExt;
++
++  const mime = (file.type || '').toLowerCase();
++  if (mime === 'image/heic' || mime === 'image/heif') return 'heic';
++  if (mime === 'image/tiff') return 'tiff';
++  if (mime.startsWith('image/')) return 'jpeg'; // some image/* we can't name — let the decoder decide
++  return 'unknown';
++}
++
++// ─── Decoding ────────────────────────────────────────────────────────────────
++
++interface Decoded {
++  source: CanvasImageSource;
++  width: number;
++  height: number;
++  cleanup?: () => void;
++}
++
++/** The browser's own decoder (handles EXIF rotation where supported). */
++async function decodeNative(blob: Blob): Promise<Decoded> {
++  if (typeof createImageBitmap === 'function') {
++    try {
++      const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
++      if (bmp.width > 0 && bmp.height > 0) {
++        return { source: bmp, width: bmp.width, height: bmp.height, cleanup: () => bmp.close() };
++      }
++      bmp.close();
++    } catch { /* e.g. SVG or unsupported type — try <img> below */ }
++  }
++  return new Promise<Decoded>((resolve, reject) => {
++    const url = URL.createObjectURL(blob);
++    const img = new Image();
++    img.onload = () => {
++      // SVGs without intrinsic size report 0 in some browsers.
++      const width = img.naturalWidth || img.width || 512;
++      const height = img.naturalHeight || img.height || 512;
++      resolve({ source: img, width, height, cleanup: () => URL.revokeObjectURL(url) });
++    };
++    img.onerror = () => {
++      URL.revokeObjectURL(url);
++      reject(new Error('native decode failed'));
++    };
++    img.src = url;
++  });
++}
++
++async function decodeHeic(blob: Blob): Promise<Decoded> {
++  const { heicTo } = await import('heic-to');
++  try {
++    const bmp = await heicTo({ blob, type: 'bitmap' });
++    return { source: bmp, width: bmp.width, height: bmp.height, cleanup: () => bmp.close() };
++  } catch {
++    // Some browsers can't build an ImageBitmap from the decoder output —
++    // ask for a JPEG blob instead and decode that normally.
++    const jpeg = await heicTo({ blob, type: 'image/jpeg', quality: 0.92 });
++    return decodeNative(jpeg);
++  }
++}
++
++const MAX_TIFF_PIXELS = 80_000_000;
++
++async function decodeTiff(blob: Blob): Promise<Decoded> {
++  const mod: any = await import('utif');
++  const UTIF = mod.default ?? mod;
++  const buffer = await blob.arrayBuffer();
++  const ifds = UTIF.decode(buffer);
++  if (!ifds || !ifds.length) throw new Error('empty tiff');
++  const ifd = ifds[0];
++  UTIF.decodeImage(buffer, ifd);
++  const width: number = ifd.width;
++  const height: number = ifd.height;
++  if (!width || !height) throw new Error('empty tiff');
++  if (width * height > MAX_TIFF_PIXELS) throw new Error('tiff too large');
++  const rgba: Uint8Array = UTIF.toRGBA8(ifd);
++  const canvas = document.createElement('canvas');
++  canvas.width = width;
++  canvas.height = height;
++  const ctx = canvas.getContext('2d');
++  if (!ctx) throw new Error('canvas unavailable');
++  const pixels = new Uint8ClampedArray(rgba.length); // fresh ArrayBuffer-backed copy
++  pixels.set(rgba);
++  ctx.putImageData(new ImageData(pixels, width, height), 0, 0);
++  return { source: canvas, width, height };
++}
++
++async function decodeAny(file: File, kind: Kind): Promise<Decoded> {
++  // 1) Whatever the browser can read natively (Safari also reads HEIC/TIFF).
++  try {
++    return await decodeNative(file);
++  } catch { /* fall back below */ }
++
++  // 2) Formats browsers commonly can't read — use the bundled decoders.
++  if (kind === 'heic') return decodeHeic(file);
++  if (kind === 'tiff') return decodeTiff(file);
++
++  // 3) Nothing worked. One last attempt by content for mislabelled files:
++  //    e.g. a HEIC saved as ".jpg", which sniffing already catches, so this
++  //    only matters when the bytes were unrecognisable.
++  throw new Error('undecodable');
++}
++
++// ─── Scaling + encoding ──────────────────────────────────────────────────────
++
++/** Downscale in halving steps (much better quality than one big jump). */
++function drawScaled(src: CanvasImageSource, sw: number, sh: number, tw: number, th: number): HTMLCanvasElement {
++  let current: CanvasImageSource = src;
++  let cw = sw;
++  let ch = sh;
++  while (cw / 2 >= tw && ch / 2 >= th) {
++    const nw = Math.max(1, Math.floor(cw / 2));
++    const nh = Math.max(1, Math.floor(ch / 2));
++    const step = document.createElement('canvas');
++    step.width = nw;
++    step.height = nh;
++    const sctx = step.getContext('2d');
++    if (!sctx) throw new Error('canvas unavailable');
++    sctx.imageSmoothingQuality = 'high';
++    sctx.drawImage(current, 0, 0, nw, nh);
++    current = step;
++    cw = nw;
++    ch = nh;
++  }
++  const out = document.createElement('canvas');
++  out.width = tw;
++  out.height = th;
++  const ctx = out.getContext('2d');
++  if (!ctx) throw new Error('canvas unavailable');
++  ctx.fillStyle = '#ffffff'; // JPEG has no alpha — flatten transparency onto white
++  ctx.fillRect(0, 0, tw, th);
++  ctx.imageSmoothingQuality = 'high';
++  ctx.drawImage(current, 0, 0, tw, th);
++  return out;
++}
++
++function encode(decoded: Decoded, maxSize: number, quality: number, maxChars: number) {
++  let longest = Math.min(maxSize, Math.max(decoded.width, decoded.height));
++  let q = quality;
++  let best = '';
++  let dims = { w: 1, h: 1 };
++  // Try quality first, then shrink the picture, until it fits the budget.
++  for (let attempt = 0; attempt < 12; attempt++) {
++    const scale = longest / Math.max(decoded.width, decoded.height);
++    const w = Math.max(1, Math.round(decoded.width * scale));
++    const h = Math.max(1, Math.round(decoded.height * scale));
++    const canvas = drawScaled(decoded.source, decoded.width, decoded.height, w, h);
++    best = canvas.toDataURL('image/jpeg', q);
++    dims = { w, h };
++    if (best.length <= maxChars) break;
++    if (q > 0.55) q = Math.max(0.55, q - 0.1);
++    else longest = Math.max(64, Math.round(longest * 0.85));
++  }
++  return { dataUrl: best, ...dims };
++}
++
++// ─── Public API ──────────────────────────────────────────────────────────────
++
++/** True when the file is (or very likely is) an image, by bytes, extension or MIME type. */
++export async function looksLikeImage(file: File): Promise<boolean> {
++  return (await detectKind(file)) !== 'unknown';
++}
++
++/**
++ * Reads any image file and returns a compressed JPEG data URL.
++ * Throws {@link ImageUploadError} with a message that is safe to show to the user.
++ */
++export async function processImageFile(file: File, options: ProcessImageOptions = {}): Promise<ProcessedImage> {
++  const { maxSize = 400, quality = 0.85, maxChars = 45_000, maxFileBytes = 40 * 1024 * 1024 } = options;
++
++  if (!file || file.size === 0) {
++    throw new ImageUploadError('empty', 'That file is empty. Please choose a different photo.');
++  }
++  if (file.size > maxFileBytes) {
++    throw new ImageUploadError(
++      'too-large',
++      `That image is larger than ${Math.round(maxFileBytes / (1024 * 1024))} MB. Please choose a smaller one.`
++    );
++  }
++
++  const kind = await detectKind(file);
++  if (kind === 'unknown') {
++    throw new ImageUploadError(
++      'not-image',
++      "That file doesn't look like an image. Please choose a photo (JPG, PNG, HEIC, WebP, GIF, TIFF, …)."
++    );
++  }
++
++  let decoded: Decoded | null = null;
++  try {
++    decoded = await decodeAny(file, kind);
++    const out = encode(decoded, maxSize, quality, maxChars);
++    return {
++      dataUrl: out.dataUrl,
++      width: out.w,
++      height: out.h,
++      originalName: file.name,
++      originalType: file.type,
++      originalSize: file.size,
++      detectedFormat: KIND_LABEL[kind],
++    };
++  } catch (err) {
++    if (err instanceof ImageUploadError) throw err;
++    throw new ImageUploadError(
++      'undecodable',
++      `We couldn't open this ${KIND_LABEL[kind]} file — it may be damaged or not really an image. ` +
++        'Please try another photo, or open it and save a copy as JPG or PNG.'
++    );
++  } finally {
++    decoded?.cleanup?.();
++  }
++}
+diff --git a/result-generation-system/src/lib/services/auth.ts b/result-generation-system/src/lib/services/auth.ts
+index aaedb9b..c9862c3 100644
+--- a/result-generation-system/src/lib/services/auth.ts
++++ b/result-generation-system/src/lib/services/auth.ts
+@@ -175,6 +175,17 @@ export const authService = {
+     return (rows as any[]).map(mapUser);
+   },
+ 
++  /**
++   * Parents/guardians who registered under the caller's own school — i.e. with
++   * a parent registration code issued by the same admin. Available to admins
++   * AND teachers (unlike getAllUsers, which is admin-only and therefore always
++   * came back empty for a teacher, leaving the "Parent/Guardian" dropdown blank).
++   */
++  async getSchoolParents(): Promise<User[]> {
++    const rows = await api.get<BackendUser[]>('/users/parents');
++    return (rows as any[]).map(mapUser);
++  },
++
+   async deleteUser(userId: string): Promise<void> {
+     await api.del(`/users/${userId}`);
+   },
+diff --git a/result-generation-system/src/lib/services/results.ts b/result-generation-system/src/lib/services/results.ts
+index b94a289..853ac62 100644
+--- a/result-generation-system/src/lib/services/results.ts
++++ b/result-generation-system/src/lib/services/results.ts
+@@ -36,9 +36,32 @@ interface BackendResult {
+   house?: string;
+   club?: string;
+   age?: string;
++  /** Report-sheet fields without a dedicated column: gender, dob, height, weight, favColor, classSize, gradingScaleVariant, checklistDomains, ratedDomains. */
++  report_extras?: ReportExtras;
+   _source?: 'sheets_fallback';
+ }
+ 
++/** The report-sheet extras stored together in `results.report_extras` (see schema.sql). */
++export type ReportExtras = Pick<
++  Result,
++  'gender' | 'dob' | 'height' | 'weight' | 'favColor' | 'classSize' |
++  'gradingScaleVariant' | 'checklistDomains' | 'ratedDomains'
++>;
++
++function pickReportExtras(data: Partial<Result>): ReportExtras {
++  return {
++    gender: data.gender,
++    dob: data.dob,
++    height: data.height,
++    weight: data.weight,
++    favColor: data.favColor,
++    classSize: data.classSize,
++    gradingScaleVariant: data.gradingScaleVariant,
++    checklistDomains: data.checklistDomains,
++    ratedDomains: data.ratedDomains,
++  };
++}
++
+ function mapResult(r: BackendResult): Result {
+   return {
+     $id: r.id,
+@@ -67,6 +90,17 @@ function mapResult(r: BackendResult): Result {
+     house: r.house,
+     club: r.club,
+     age: r.age,
++    // Spread the stored extras back onto the result so the PDF generator and
++    // the result editor see gender / height / checklists etc. again.
++    gender: r.report_extras?.gender,
++    dob: r.report_extras?.dob,
++    height: r.report_extras?.height,
++    weight: r.report_extras?.weight,
++    favColor: r.report_extras?.favColor,
++    classSize: r.report_extras?.classSize,
++    gradingScaleVariant: r.report_extras?.gradingScaleVariant,
++    checklistDomains: r.report_extras?.checklistDomains,
++    ratedDomains: r.report_extras?.ratedDomains,
+     storageSource: r._source === 'sheets_fallback' ? 'sheets_fallback' : 'database',
+   };
+ }
+@@ -101,6 +135,7 @@ export const resultsService = {
+       house: data.house,
+       club: data.club,
+       age: data.age,
++      reportExtras: pickReportExtras(data),
+     };
+     const res = await api.post<BackendResult>('/results', body);
+     await clearByPrefix('results:');
+@@ -119,6 +154,12 @@ export const resultsService = {
+     if (data.house !== undefined) body.house = data.house;
+     if (data.club !== undefined) body.club = data.club;
+     if (data.age !== undefined) body.age = data.age;
++    // Re-send the extras as a whole whenever any of them is being edited.
++    const extrasKeys: (keyof ReportExtras)[] = [
++      'gender', 'dob', 'height', 'weight', 'favColor', 'classSize',
++      'gradingScaleVariant', 'checklistDomains', 'ratedDomains',
++    ];
++    if (extrasKeys.some((k) => data[k] !== undefined)) body.reportExtras = pickReportExtras(data);
+     const res = await api.patch<BackendResult>(`/results/${resultId}`, body);
+     await clearByPrefix('results:');
+     return mapResult(res);
+diff --git a/result-generation-system/src/lib/services/students.ts b/result-generation-system/src/lib/services/students.ts
+index 33c8677..3b10932 100644
+--- a/result-generation-system/src/lib/services/students.ts
++++ b/result-generation-system/src/lib/services/students.ts
+@@ -128,7 +128,7 @@ export const studentsService = {
+   },
+ 
+   async updateStudent(studentId: string, data: Partial<Student> & { photo?: string }): Promise<Student> {
+-    const body = {
++    const body: Record<string, unknown> = {
+       name: data.name,
+       class: data.class,
+       dateOfBirth: data.dateOfBirth,
+@@ -136,8 +136,12 @@ export const studentsService = {
+       guardianName: data.guardianName,
+       guardianPhone: data.guardianPhone,
+       address: data.address,
++      // undefined => keep the current photo, '' => remove it, data URL => replace it
+       photoUrl: data.photo,
+     };
++    // Only send parentId when the caller actually provided it: '' / null unlink
++    // the parent, an id (re)links one.
++    if (data.parentId !== undefined) body.parentId = data.parentId || null;
+     const res = await api.patch<BackendStudent>(`/students/${studentId}`, body);
+     await clearByPrefix('students:');
+     return mapStudent(res);
+diff --git a/result-generation-system/src/types/utif.d.ts b/result-generation-system/src/types/utif.d.ts
+new file mode 100644
+index 0000000..23b02a5
+--- /dev/null
++++ b/result-generation-system/src/types/utif.d.ts
+@@ -0,0 +1,3 @@
++// `utif` (TIFF decoder) ships no type definitions. It is only used, lazily,
++// by src/lib/imageUpload.ts, which treats the module as `any`.
++declare module 'utif';
