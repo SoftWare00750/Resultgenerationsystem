@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,18 +17,29 @@ import { toast } from "sonner";
 import { Student, User, CLASS_OPTIONS } from "@/lib/types";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, RefreshCw, GraduationCap, UserIcon } from 'lucide-react';
+import { Plus, Edit, Trash2, RefreshCw, GraduationCap, UserIcon, Loader2, X, Camera } from 'lucide-react';
+import { IMAGE_ACCEPT, ImageUploadError, processImageFile } from '@/lib/imageUpload';
 
 // Extending local variant interface safely to include base64 images
 interface ExtendedStudent extends Student {
   photo?: string;
 }
 
+// Radix <Select.Item> cannot have an empty value, so "no parent linked" uses a sentinel.
+const NO_PARENT = '__none__';
+
 export default function TeacherStudentsPage() {
   const { user } = useAuthStore();
   const [students, setStudents] = useState<ExtendedStudent[]>([]);
   const [loading, setLoading] = useState(true);
   const [parents, setParents] = useState<User[]>([]);
+  const [parentsError, setParentsError] = useState<string | null>(null);
+  const [photoProcessing, setPhotoProcessing] = useState(false);
+  // Only send the photo to the server when the teacher actually changed it, so
+  // editing a student's name never wipes (or needlessly re-uploads) their photo.
+  const [photoTouched, setPhotoTouched] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<ExtendedStudent | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -61,12 +72,21 @@ export default function TeacherStudentsPage() {
     setLoading(true);
     try {
       const classes = await classesService.getClassesByTeacher(user.$id);
-      const [, usersData] = await Promise.all([
+      // Parents who registered under THIS school (same admin) — via the
+      // teacher-allowed endpoint. (getAllUsers is admin-only, so for a teacher
+      // it always failed silently and left this list empty.)
+      const [, parentsData] = await Promise.all([
         studentsService.getAllStudents().catch(() => []),
-        authService.getAllUsers().catch(() => []),
+        authService
+          .getSchoolParents()
+          .then((list) => { setParentsError(null); return list; })
+          .catch((e: any) => {
+            setParentsError(e?.message || 'Could not load the list of parents.');
+            return [] as User[];
+          }),
       ]);
-      
-      setParents(usersData.filter(u => u.role === 'parent'));
+
+      setParents(parentsData);
 
       let allRemoteStudents: ExtendedStudent[] = [];
       try {
@@ -117,50 +137,40 @@ export default function TeacherStudentsPage() {
     fetchData();
   }, [user]);
 
-  // Resize + compress the photo before storing it. Raw phone photos are
-  // 3-8MB; as base64 that is too big for proxies, localStorage and the
-  // Sheets fallback (50k chars/cell), which is what made photos vanish.
-  const compressImage = (file: File, maxSize = 320, quality = 0.8): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("Could not read image"));
-      reader.onload = () => {
-        const img = new window.Image();
-        img.onerror = () => reject(new Error("Unsupported image format"));
-        img.onload = () => {
-          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return reject(new Error("Canvas unavailable"));
-          ctx.fillStyle = "#fff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", quality));
-        };
-        img.src = reader.result as string;
-      };
-      reader.readAsDataURL(file);
-    });
-
+  // Any image type is accepted: the file is identified from its bytes, decoded
+  // (HEIC / TIFF included), rotated upright, shrunk and re-encoded as a small
+  // JPEG — see lib/imageUpload.ts. Raw phone photos are 3-12MB, far too big for
+  // proxies, localStorage and the Sheets fallback (50k chars/cell).
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Image file size must not exceed 10MB");
-      e.target.value = "";
-      return;
-    }
-
+    setPhotoProcessing(true);
+    setPhotoNote(null);
     try {
-      const photo = await compressImage(file);
-      setFormData((prev) => ({ ...prev, photo }));
+      const result = await processImageFile(file);
+      setFormData((prev) => ({ ...prev, photo: result.dataUrl }));
+      setPhotoTouched(true);
+      const converted = !['JPEG', 'PNG'].includes(result.detectedFormat);
+      setPhotoNote(converted ? `${result.detectedFormat} photo converted automatically.` : null);
     } catch (err: any) {
-      toast.error(err.message || "Could not process this image");
-      e.target.value = "";
+      toast.error(
+        err instanceof ImageUploadError
+          ? err.message
+          : 'Could not process this image. Please try a different photo.'
+      );
+    } finally {
+      setPhotoProcessing(false);
+      input.value = '';   // allow re-selecting the same file after an error
     }
+  };
+
+  const handleRemovePhoto = () => {
+    setFormData((prev) => ({ ...prev, photo: '' }));
+    setPhotoTouched(true);   // '' tells the server to delete the stored photo
+    setPhotoNote(null);
+    if (photoInputRef.current) photoInputRef.current.value = '';
   };
 
   // localStorage is only a backup copy and has a ~5MB quota: never put
@@ -176,6 +186,11 @@ export default function TeacherStudentsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (photoProcessing) {
+      toast.info('Please wait — the photo is still being processed.');
+      return;
+    }
 
     try {
       const uniqueCheck = students.some(
@@ -197,8 +212,18 @@ export default function TeacherStudentsPage() {
       // result to it — Postgres rejects the id outright. So if the backend
       // call fails, we report the real error instead of faking success.
       if (editingStudent) {
-        const updated = await studentsService.updateStudent(editingStudent.$id, formData);
-        const updatedTarget: ExtendedStudent = { ...editingStudent, ...formData, ...updated, photo: (updated as ExtendedStudent).photo || formData.photo || editingStudent.photo };
+        const updated = await studentsService.updateStudent(editingStudent.$id, {
+          ...formData,
+          photo: photoTouched ? formData.photo : undefined,   // undefined = keep current photo
+        });
+        const updatedTarget: ExtendedStudent = {
+          ...editingStudent,
+          ...formData,
+          ...updated,
+          photo: photoTouched
+            ? ((updated as ExtendedStudent).photo || formData.photo || undefined)
+            : ((updated as ExtendedStudent).photo || editingStudent.photo),
+        };
 
         updatedStudentsList = updatedStudentsList.map(s => s.$id === editingStudent.$id ? updatedTarget : s);
         toast.success('Student updated successfully');
@@ -264,6 +289,8 @@ export default function TeacherStudentsPage() {
       address: student.address || '',
       photo: student.photo || '',
     });
+    setPhotoTouched(false);
+    setPhotoNote(null);
     setDialogOpen(true);
   };
 
@@ -286,11 +313,28 @@ export default function TeacherStudentsPage() {
       photo: '',
     });
     setEditingStudent(null);
+    setPhotoTouched(false);
+    setPhotoNote(null);
+    setPhotoProcessing(false);
   };
 
   const getParentName = (parentId: string) => {
+    if (!parentId) return 'Not linked';
     const parent = parents.find(p => p.$id === parentId);
     return parent?.name || 'Unknown';
+  };
+
+  // Picking a registered parent also pre-fills the guardian contact fields,
+  // but only where the teacher hasn't typed anything yet.
+  const handleParentSelect = (value: string) => {
+    const parentId = value === NO_PARENT ? '' : value;
+    const parent = parents.find(p => p.$id === parentId);
+    setFormData((prev) => ({
+      ...prev,
+      parentId,
+      guardianName: prev.guardianName || parent?.name || '',
+      guardianPhone: prev.guardianPhone || parent?.phone || '',
+    }));
   };
 
   return (
@@ -321,29 +365,63 @@ export default function TeacherStudentsPage() {
                 </DialogHeader>
                 <form onSubmit={handleSubmit}>
                   <div className="grid gap-4 py-4">
-                    {/* Photo Upload Zone */}
+                    {/* Photo Upload Zone — every image type is accepted */}
                     <div className="flex flex-col items-center justify-center gap-3 bg-muted/30 p-4 rounded-lg border border-dashed">
                       <Label className="text-sm font-semibold">Student Photograph</Label>
                       <div className="relative h-24 w-24 rounded-full border bg-background overflow-hidden flex items-center justify-center shadow-inner">
                         {formData.photo ? (
-                          <img 
-                            src={formData.photo} 
-                            alt="Student preview" 
+                          <img
+                            src={formData.photo}
+                            alt="Student preview"
                             className="h-full w-full object-cover"
                           />
                         ) : (
                           <UserIcon className="h-12 w-12 text-muted-foreground/60" />
                         )}
+                        {photoProcessing && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-background/80">
+                            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                          </div>
+                        )}
                       </div>
-                      <div className="text-center space-y-1">
-                        <Input 
+                      <div className="text-center space-y-2">
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={photoProcessing}
+                            onClick={() => photoInputRef.current?.click()}
+                          >
+                            <Camera className="mr-2 h-4 w-4" />
+                            {formData.photo ? 'Change photo' : 'Choose photo'}
+                          </Button>
+                          {formData.photo && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={photoProcessing}
+                              onClick={handleRemovePhoto}
+                            >
+                              <X className="mr-1 h-4 w-4" />
+                              Remove
+                            </Button>
+                          )}
+                        </div>
+                        <input
+                          ref={photoInputRef}
                           id="photo"
                           type="file"
-                          accept="image/*"
+                          accept={IMAGE_ACCEPT}
                           onChange={handlePhotoChange}
-                          className="max-w-xs h-9 text-xs file:text-xs"
+                          className="hidden"
                         />
-                        <p className="text-[10px] text-muted-foreground">Photo is automatically resized</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {photoProcessing
+                            ? 'Processing photo…'
+                            : photoNote || 'Any image type works (JPG, PNG, HEIC, WebP, GIF, TIFF…). It is resized automatically.'}
+                        </p>
                       </div>
                     </div>
 
@@ -416,22 +494,42 @@ export default function TeacherStudentsPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="parent">Parent/Guardian *</Label>
-                        <Select 
-                          value={formData.parentId} 
-                          onValueChange={(value) => setFormData({ ...formData, parentId: value })}
+                        <Label htmlFor="parent">Parent / Guardian</Label>
+                        <Select
+                          value={formData.parentId || NO_PARENT}
+                          onValueChange={handleParentSelect}
                         >
                           <SelectTrigger id="parent">
-                            <SelectValue placeholder="Select parent" />
+                            <SelectValue placeholder="Select parent / guardian" />
                           </SelectTrigger>
                           <SelectContent>
+                            <SelectItem value={NO_PARENT}>No parent linked yet</SelectItem>
+                            {/* keep the current link visible even if that account isn't in the list */}
+                            {formData.parentId && !parents.some(p => p.$id === formData.parentId) && (
+                              <SelectItem value={formData.parentId}>Currently linked parent</SelectItem>
+                            )}
                             {parents.map((parent) => (
                               <SelectItem key={parent.$id} value={parent.$id}>
-                                {parent.name}
+                                {parent.name}{parent.email ? ` — ${parent.email}` : ''}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
+                        {parentsError ? (
+                          <p className="text-[11px] text-destructive">
+                            Couldn&apos;t load parents: {parentsError}{' '}
+                            <button type="button" className="underline" onClick={fetchData}>Retry</button>
+                          </p>
+                        ) : parents.length === 0 && !loading ? (
+                          <p className="text-[11px] text-muted-foreground">
+                            No parents have registered under your school yet. Ask your admin for a parent
+                            registration code — you can link the parent later by editing the student.
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-muted-foreground">
+                            Parents who registered with your school&apos;s code ({parents.length}).
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -467,8 +565,8 @@ export default function TeacherStudentsPage() {
                     <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit">
-                      {editingStudent ? 'Update' : 'Create'}
+                    <Button type="submit" disabled={photoProcessing}>
+                      {photoProcessing ? 'Processing photo…' : editingStudent ? 'Update' : 'Create'}
                     </Button>
                   </DialogFooter>
                 </form>

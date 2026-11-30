@@ -175,6 +175,17 @@ export const authService = {
     return (rows as any[]).map(mapUser);
   },
 
+  /**
+   * Parents/guardians who registered under the caller's own school — i.e. with
+   * a parent registration code issued by the same admin. Available to admins
+   * AND teachers (unlike getAllUsers, which is admin-only and therefore always
+   * came back empty for a teacher, leaving the "Parent/Guardian" dropdown blank).
+   */
+  async getSchoolParents(): Promise<User[]> {
+    const rows = await api.get<BackendUser[]>('/users/parents');
+    return (rows as any[]).map(mapUser);
+  },
+
   async deleteUser(userId: string): Promise<void> {
     await api.del(`/users/${userId}`);
   },

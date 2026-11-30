@@ -128,7 +128,7 @@ export const studentsService = {
   },
 
   async updateStudent(studentId: string, data: Partial<Student> & { photo?: string }): Promise<Student> {
-    const body = {
+    const body: Record<string, unknown> = {
       name: data.name,
       class: data.class,
       dateOfBirth: data.dateOfBirth,
@@ -136,8 +136,12 @@ export const studentsService = {
       guardianName: data.guardianName,
       guardianPhone: data.guardianPhone,
       address: data.address,
+      // undefined => keep the current photo, '' => remove it, data URL => replace it
       photoUrl: data.photo,
     };
+    // Only send parentId when the caller actually provided it: '' / null unlink
+    // the parent, an id (re)links one.
+    if (data.parentId !== undefined) body.parentId = data.parentId || null;
     const res = await api.patch<BackendStudent>(`/students/${studentId}`, body);
     await clearByPrefix('students:');
     return mapStudent(res);

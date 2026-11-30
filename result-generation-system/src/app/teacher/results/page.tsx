@@ -35,10 +35,10 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { toast } from "sonner";
 import {
   Plus, RefreshCw, Globe, EyeOff,
-  Trash2, FileText, X, Download,
+  Trash2, FileText, X, Download, Pencil, AlertTriangle,
 } from "lucide-react";
 import {
-  Student, Result, Term, ResultType, Session,
+  Student, Result, Subject, Term, ResultType, Session,
   AFFECTIVE_TRAITS, PSYCHOMOTOR_SKILLS,
   HOUSE_OPTIONS, CLUB_OPTIONS, buildDefaultRatings,
   getSubjectsByCategory, getReportStyle, ReportStyle,
@@ -74,6 +74,33 @@ const emptySubject = (name: string): AssessmentSubject => ({
   midtermCA1: 0, midtermCA2: 0,
   score: 0, grade: '', remark: '',
 });
+
+// ─── Loading a saved result back into the editor ─────────────────────────────
+const BREAKDOWN_KEYS = [
+  'notes', 'assignment', 'test', 'cat1Total', 'cat2Total', 'examScore', 'midtermCA1', 'midtermCA2',
+] as const;
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+/** Saved subject -> editable row. Unknown extra fields on the saved subject are preserved. */
+function toAssessmentSubject(s: Subject): AssessmentSubject {
+  return {
+    ...emptySubject(s.name),
+    ...s,
+    notes: num(s.notes), assignment: num(s.assignment), test: num(s.test),
+    cat1Total: num(s.cat1Total), cat2Total: num(s.cat2Total), examScore: num(s.examScore),
+    midtermCA1: num(s.midtermCA1), midtermCA2: num(s.midtermCA2),
+    score: num(s.score), grade: s.grade ?? '', remark: s.remark ?? '',
+  };
+}
+
+/**
+ * Subjects saved WITHOUT any component scores (only a total). The total stays
+ * as-is until the teacher edits that row, but the component boxes show 0, so
+ * we warn the teacher before they start typing over it.
+ */
+function hasNoBreakdown(s: Subject): boolean {
+  return num(s.score) > 0 && !BREAKDOWN_KEYS.some((k) => typeof s[k] === 'number');
+}
 
 // ─── Radio rating row ────────────────────────────────────────────────────────
 function RatingRow({
@@ -264,6 +291,9 @@ export default function TeacherResultsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
+  // When set, the dialog is editing this saved result instead of creating a new one.
+  const [editingResult, setEditingResult] = useState<Result | null>(null);
+  const [legacyRows, setLegacyRows] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState("student");
   const [newSubjectName, setNewSubjectName] = useState("");
 
@@ -342,21 +372,80 @@ export default function TeacherResultsPage() {
   useEffect(() => { fetchData(); }, [user]);
 
   // ── Student selection ───────────────────────────────────────────────────────
+  // The subjects configured for a class (admin's class config), else the built-in defaults.
+  const resolveSubjectNames = (className: string): string[] => {
+    let subjectNames: string[] = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem(LOCAL_CLASSES_KEY) || '[]');
+      const match = stored.find((c: any) => c.name === className);
+      if (match?.subjects?.length) subjectNames = match.subjects;
+    } catch { /* ignore */ }
+    if (!subjectNames.length) subjectNames = getSubjectsByCategory(className);
+    return subjectNames;
+  };
+
   const handleStudentSelect = (studentId: string) => {
     const student = students.find(s => s.$id === studentId);
     if (!student) return;
     setSelectedStudent(student);
+    setSubjects(resolveSubjectNames(student.class).map(name => emptySubject(name)));
+  };
 
-    // Resolve subjects: class config → fallback
-    let subjectNames: string[] = [];
-    try {
-      const stored = JSON.parse(localStorage.getItem(LOCAL_CLASSES_KEY) || '[]');
-      const match = stored.find((c: any) => c.name === student.class);
-      if (match?.subjects?.length) subjectNames = match.subjects;
-    } catch { /* ignore */ }
-    if (!subjectNames.length) subjectNames = getSubjectsByCategory(student.class);
+  // Class subjects not on this result yet — offered as one-click "add" chips.
+  const missingClassSubjects = selectedStudent
+    ? resolveSubjectNames(selectedStudent.class).filter(
+        n => !subjects.some(s => s.name.toLowerCase() === n.toLowerCase())
+      )
+    : [];
 
-    setSubjects(subjectNames.map(name => emptySubject(name)));
+  const addClassSubject = (name: string) => setSubjects(prev => [...prev, emptySubject(name)]);
+
+  // ── Edit an existing result ─────────────────────────────────────────────────
+  const openEdit = (r: Result) => {
+    // Use the class the result was saved with (the student may have moved
+    // class since), so the correct report layout / tabs are shown.
+    const base = students.find(s => s.$id === r.studentId);
+    const student: Student = {
+      $id: r.studentId,
+      name: r.studentName,
+      admissionNumber: r.admissionNumber,
+      parentId: base?.parentId ?? '',
+      createdAt: base?.createdAt ?? '',
+      ...base,
+      class: r.class,
+    };
+    setEditingResult(r);
+    setSelectedStudent(student);
+    setFormData({
+      term: r.term,
+      resultType: r.resultType,
+      teacherComment: r.teacherComment ?? '',
+      principalComment: r.principalComment ?? '',
+      house: r.house ?? '',
+      club: r.club ?? '',
+      age: r.age ?? '',
+      gender: r.gender ?? '',
+      dob: r.dob ?? '',
+      height: r.height ?? '',
+      weight: r.weight ?? '',
+      favColor: r.favColor ?? '',
+      classSize: r.classSize ?? '',
+      gradingScaleVariant: r.gradingScaleVariant ?? 'waec',
+    });
+    setAttendance({
+      opened: r.attendance?.opened ?? 140,
+      present: r.attendance?.present ?? 0,
+      absent: r.attendance?.absent ?? 0,
+    });
+    setAffective({ ...buildDefaultRatings(AFFECTIVE_TRAITS), ...(r.affectiveDomain || {}) });
+    setPsychomotor({ ...buildDefaultRatings(PSYCHOMOTOR_SKILLS), ...(r.psychomotorSkills || {}) });
+    setSubjects((r.subjects || []).map(toAssessmentSubject));
+    setLegacyRows((r.subjects || []).filter(hasNoBreakdown).map(s => s.name));
+    setChecklistDomains(r.checklistDomains?.length ? r.checklistDomains : buildDefaultChecklist());
+    setRatedDomains(r.ratedDomains?.length ? r.ratedDomains : buildDefaultRatedDomains());
+    setNewSubjectName('');
+    setActiveTab('scores');
+    setDialogOpen(true);
   };
 
   // Per-field max marks for each breakdown field
@@ -422,7 +511,7 @@ export default function TeacherResultsPage() {
 
   // ── Save result ─────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    if (!selectedStudent || !user || !activeSession) {
+    if (!selectedStudent || !user || (!editingResult && !activeSession)) {
       toast.error('Select a student and ensure an active session exists');
       return;
     }
@@ -449,13 +538,46 @@ export default function TeacherResultsPage() {
     }
 
     try {
+      // ── Editing a saved result: send only what can change ─────────────────
+      if (editingResult) {
+        await resultsService.updateResult(editingResult.$id, {
+          subjects:          isChecklistOnly ? [] : subjects,
+          teacherComment:    formData.teacherComment,
+          principalComment:  formData.principalComment,
+          attendance,
+          affectiveDomain:   reportStyle === 'nursery' || isChecklistOnly ? undefined : affective,
+          psychomotorSkills: reportStyle === 'nursery' || isChecklistOnly ? undefined : psychomotor,
+          house:             formData.house,
+          club:              formData.club,
+          age:               formData.age,
+          gender:            formData.gender,
+          dob:               formData.dob,
+          height:            formData.height,
+          weight:            formData.weight,
+          favColor:          formData.favColor,
+          classSize:         formData.classSize,
+          gradingScaleVariant: reportStyle === 'standard' ? formData.gradingScaleVariant : undefined,
+          checklistDomains:  isChecklistOnly ? checklistDomains : undefined,
+          ratedDomains:      reportStyle === 'nursery' && !isMidterm ? ratedDomains : undefined,
+        });
+        toast.success(
+          editingResult.published
+            ? 'Result updated — parents will now see the corrected version'
+            : 'Result updated successfully'
+        );
+        setDialogOpen(false);
+        resetForm();
+        fetchData();
+        return;
+      }
+
       const saved = await resultsService.createResult({
         studentId:       selectedStudent.$id,
         studentName:     selectedStudent.name,
         admissionNumber: selectedStudent.admissionNumber,
         class:           selectedStudent.class,
         term:            formData.term,
-        session:         activeSession.year,
+        session:         activeSession!.year,
         resultType:      formData.resultType,
         subjects:        isChecklistOnly ? [] : subjects,
         totalScore:      calculatedTotalScore,
@@ -510,6 +632,8 @@ export default function TeacherResultsPage() {
     setChecklistDomains(buildDefaultChecklist());
     setRatedDomains(buildDefaultRatedDomains());
     setNewSubjectName('');
+    setEditingResult(null);
+    setLegacyRows([]);
     setActiveTab('student');
   };
 
@@ -604,11 +728,34 @@ export default function TeacherResultsPage() {
               </DialogTrigger>
               <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Create New Result</DialogTitle>
+                  <DialogTitle>{editingResult ? 'Edit Result' : 'Create New Result'}</DialogTitle>
                   <DialogDescription>
-                    Fill in all tabs — Session: {activeSession?.year}
+                    {editingResult
+                      ? `${editingResult.studentName} — ${editingResult.term} Term ${editingResult.resultType}, Session ${editingResult.session}`
+                      : `Fill in all tabs — Session: ${activeSession?.year}`}
                   </DialogDescription>
                 </DialogHeader>
+
+                {editingResult?.published && (
+                  <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      This result is <strong>published</strong>. Saving your changes updates what the parent
+                      sees straight away. Use the Unpublish button in the table first if you want to
+                      review privately.
+                    </span>
+                  </div>
+                )}
+                {editingResult && legacyRows.length > 0 && (
+                  <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      {legacyRows.join(', ')} {legacyRows.length === 1 ? 'was' : 'were'} saved with a total
+                      only (no component scores). The total is kept as it is, but if you change that
+                      row you will need to re-enter all of its component scores.
+                    </span>
+                  </div>
+                )}
 
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
                   <TabsList className="grid w-full grid-cols-4">
@@ -621,19 +768,32 @@ export default function TeacherResultsPage() {
                   {/* ── Tab 1: Student info ── */}
                   <TabsContent value="student" className="space-y-4 pt-4">
                     <div className="space-y-2">
-                      <Label>Select Student *</Label>
-                      <Select value={selectedStudent?.$id || ''} onValueChange={handleStudentSelect}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Choose a student" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {students.map(s => (
-                            <SelectItem key={s.$id} value={s.$id}>
-                              {s.name} ({s.admissionNumber}) — {s.class}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Label>{editingResult ? 'Student' : 'Select Student *'}</Label>
+                      {editingResult ? (
+                        <>
+                          <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                            {editingResult.studentName} ({editingResult.admissionNumber}) — {editingResult.class}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            The student, term, result type and session identify this result (and its class
+                            ranking), so they can&apos;t be changed here. If one of them is wrong, delete this
+                            result and create it again.
+                          </p>
+                        </>
+                      ) : (
+                        <Select value={selectedStudent?.$id || ''} onValueChange={handleStudentSelect}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Choose a student" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {students.map(s => (
+                              <SelectItem key={s.$id} value={s.$id}>
+                                {s.name} ({s.admissionNumber}) — {s.class}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                     </div>
 
                     {selectedStudent && (
@@ -641,7 +801,7 @@ export default function TeacherResultsPage() {
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <Label>Term *</Label>
-                            <Select value={formData.term} onValueChange={v => setFormData(f => ({ ...f, term: v as Term }))}>
+                            <Select value={formData.term} disabled={!!editingResult} onValueChange={v => setFormData(f => ({ ...f, term: v as Term }))}>
                               <SelectTrigger><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="First">First Term</SelectItem>
@@ -654,6 +814,7 @@ export default function TeacherResultsPage() {
                             <Label>Result Type *</Label>
                             <Select
                               value={formData.resultType}
+                              disabled={!!editingResult}
                               onValueChange={v => {
                                 const type = v as ResultType;
                                 setFormData(f => ({ ...f, resultType: type }));
@@ -832,6 +993,24 @@ export default function TeacherResultsPage() {
                             <Plus className="h-4 w-4 mr-1" /> Add
                           </Button>
                         </div>
+
+                        {missingClassSubjects.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="text-muted-foreground">Class subjects not on this result:</span>
+                            {missingClassSubjects.map(name => (
+                              <Button
+                                key={name}
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-xs"
+                                onClick={() => addClassSubject(name)}
+                              >
+                                <Plus className="mr-1 h-3 w-3" />{name}
+                              </Button>
+                            ))}
+                          </div>
+                        )}
 
                         <p className="text-xs text-muted-foreground -mt-1">
                           {isMidterm
@@ -1063,7 +1242,7 @@ export default function TeacherResultsPage() {
                     <DialogFooter className="gap-2 pt-4">
                       <Button variant="outline" onClick={() => setActiveTab('report')} disabled={saving}>← Back</Button>
                       <Button onClick={handleSave} disabled={saving}>
-                        {saving ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</> : 'Save Result'}
+                        {saving ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</> : editingResult ? 'Save Changes' : 'Save Result'}
                       </Button>
                     </DialogFooter>
                   </TabsContent>
@@ -1077,7 +1256,7 @@ export default function TeacherResultsPage() {
         <Card>
           <CardHeader>
             <CardTitle>My Results</CardTitle>
-            <CardDescription>Publish results to make them visible to parents</CardDescription>
+            <CardDescription>Edit a result to fix errors or add scores, and publish it to make it visible to parents</CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -1123,13 +1302,16 @@ export default function TeacherResultsPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => handlePublishToggle(r)}>
+                            <Button variant="ghost" size="icon" title="Edit result" aria-label="Edit result" onClick={() => openEdit(r)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" title={r.published ? 'Unpublish' : 'Publish'} aria-label={r.published ? 'Unpublish result' : 'Publish result'} onClick={() => handlePublishToggle(r)}>
                               {r.published ? <EyeOff className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
                             </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDownload(r)} disabled={downloading === r.$id}>
+                            <Button variant="ghost" size="icon" title="Download PDF" aria-label="Download PDF" onClick={() => handleDownload(r)} disabled={downloading === r.$id}>
                               <Download className="h-4 w-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => { setSelectedResult(r); setDeleteDialogOpen(true); }}>
+                            <Button variant="ghost" size="icon" className="text-destructive" title="Delete result" aria-label="Delete result" onClick={() => { setSelectedResult(r); setDeleteDialogOpen(true); }}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>

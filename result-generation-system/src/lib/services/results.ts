@@ -36,7 +36,30 @@ interface BackendResult {
   house?: string;
   club?: string;
   age?: string;
+  /** Report-sheet fields without a dedicated column: gender, dob, height, weight, favColor, classSize, gradingScaleVariant, checklistDomains, ratedDomains. */
+  report_extras?: ReportExtras;
   _source?: 'sheets_fallback';
+}
+
+/** The report-sheet extras stored together in `results.report_extras` (see schema.sql). */
+export type ReportExtras = Pick<
+  Result,
+  'gender' | 'dob' | 'height' | 'weight' | 'favColor' | 'classSize' |
+  'gradingScaleVariant' | 'checklistDomains' | 'ratedDomains'
+>;
+
+function pickReportExtras(data: Partial<Result>): ReportExtras {
+  return {
+    gender: data.gender,
+    dob: data.dob,
+    height: data.height,
+    weight: data.weight,
+    favColor: data.favColor,
+    classSize: data.classSize,
+    gradingScaleVariant: data.gradingScaleVariant,
+    checklistDomains: data.checklistDomains,
+    ratedDomains: data.ratedDomains,
+  };
 }
 
 function mapResult(r: BackendResult): Result {
@@ -67,6 +90,17 @@ function mapResult(r: BackendResult): Result {
     house: r.house,
     club: r.club,
     age: r.age,
+    // Spread the stored extras back onto the result so the PDF generator and
+    // the result editor see gender / height / checklists etc. again.
+    gender: r.report_extras?.gender,
+    dob: r.report_extras?.dob,
+    height: r.report_extras?.height,
+    weight: r.report_extras?.weight,
+    favColor: r.report_extras?.favColor,
+    classSize: r.report_extras?.classSize,
+    gradingScaleVariant: r.report_extras?.gradingScaleVariant,
+    checklistDomains: r.report_extras?.checklistDomains,
+    ratedDomains: r.report_extras?.ratedDomains,
     storageSource: r._source === 'sheets_fallback' ? 'sheets_fallback' : 'database',
   };
 }
@@ -101,6 +135,7 @@ export const resultsService = {
       house: data.house,
       club: data.club,
       age: data.age,
+      reportExtras: pickReportExtras(data),
     };
     const res = await api.post<BackendResult>('/results', body);
     await clearByPrefix('results:');
@@ -119,6 +154,12 @@ export const resultsService = {
     if (data.house !== undefined) body.house = data.house;
     if (data.club !== undefined) body.club = data.club;
     if (data.age !== undefined) body.age = data.age;
+    // Re-send the extras as a whole whenever any of them is being edited.
+    const extrasKeys: (keyof ReportExtras)[] = [
+      'gender', 'dob', 'height', 'weight', 'favColor', 'classSize',
+      'gradingScaleVariant', 'checklistDomains', 'ratedDomains',
+    ];
+    if (extrasKeys.some((k) => data[k] !== undefined)) body.reportExtras = pickReportExtras(data);
     const res = await api.patch<BackendResult>(`/results/${resultId}`, body);
     await clearByPrefix('results:');
     return mapResult(res);
