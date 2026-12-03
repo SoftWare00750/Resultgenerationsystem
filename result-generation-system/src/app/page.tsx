@@ -3,6 +3,23 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authService } from "@/lib/services/auth";
 
+// ── Mobile app download links ───────────────────────────────────────────────
+// Android: the APK lives in /public so Next.js serves it from the site root.
+// Put the file at:  result-generation-system/public/RGS 1.01.apk
+const ANDROID_APK_URL = "/RGS%201.01.apk";
+// iOS: paste the App Store link here once the app is live,
+// e.g. "https://apps.apple.com/app/idXXXXXXXXXX". While empty, the iOS
+// button is shown as "Coming soon" and is not clickable.
+const IOS_APP_STORE_URL = "";
+
+const IOS_BTN = IOS_APP_STORE_URL
+  ? `<a href="${IOS_APP_STORE_URL}" target="_blank" rel="noopener noreferrer" class="app-btn" id="iosDownloadBtn" aria-label="Download on the App Store">`
+  : `<a class="app-btn app-btn--disabled" id="iosDownloadBtn" role="link" aria-disabled="true" title="iOS app coming soon to the App Store">`;
+const IOS_SUB = IOS_APP_STORE_URL ? "Download on the" : "Coming soon on the";
+
+const APP_ICON_ANDROID = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.523 15.341a1.04 1.04 0 1 1 0-2.08 1.04 1.04 0 0 1 0 2.08m-11.046 0a1.04 1.04 0 1 1 0-2.08 1.04 1.04 0 0 1 0 2.08m11.4-6.02 1.997-3.46a.416.416 0 0 0-.72-.416l-2.022 3.5a12.43 12.43 0 0 0-5.132-1.087c-1.84 0-3.58.39-5.132 1.087l-2.022-3.5a.416.416 0 0 0-.72.416l1.997 3.46C2.74 11.21.34 14.37 0 18.06h24c-.34-3.69-2.74-6.85-6.123-8.74"/></svg>`;
+const APP_ICON_IOS = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.46 2.22-1.2 3.01-.8.86-2.1 1.52-3.16 1.43-.13-1.1.42-2.25 1.16-3.01.82-.86 2.2-1.5 3.2-1.43M20.5 17.1c-.55 1.27-.82 1.84-1.52 2.96-.99 1.57-2.38 3.52-4.1 3.54-1.53.02-1.93-1-4.01-.99-2.08.01-2.52 1.01-4.05.99-1.72-.02-3.04-1.78-4.03-3.35C-.04 16.9-.33 11.8 1.37 9.2c1.2-1.84 3.1-2.92 4.88-2.92 1.81 0 2.95 1 4.45 1 1.45 0 2.34-1 4.44-1 1.58 0 3.26.86 4.46 2.35-3.92 2.15-3.28 7.76.9 8.47"/></svg>`;
+
 // Landing page markup, styles, and interactive behaviour are ported directly
 // from the supplied static index.html (nav, hero, benefits, testimonials,
 // partners, footer, WhatsApp float, and their original vanilla-JS behaviour).
@@ -227,6 +244,30 @@ const LANDING_STYLE = `
   .card p { font-size: .93rem; color: var(--text-muted); line-height: 1.65; }
   .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 22px; }
+
+  /* ===== APP DOWNLOAD BUTTONS ===== */
+  .hero-btns { margin-bottom: 20px !important; }
+  .app-download { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 56px; }
+  .app-download-label { font-size: .85rem; color: var(--text-muted); letter-spacing: .04em; }
+  .app-download-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .app-btn {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: #101010; color: #fff; border: 1.5px solid #101010;
+    padding: 9px 22px 9px 18px; border-radius: 12px; cursor: pointer;
+    transition: transform .2s, box-shadow .2s, background .2s;
+    text-align: left; min-width: 176px;
+  }
+  .app-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15,23,42,.25); background: #000; }
+  .app-btn svg { width: 28px; height: 28px; flex-shrink: 0; }
+  .app-btn-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .app-btn-text small { font-size: .68rem; font-weight: 600; opacity: .8; letter-spacing: .02em; }
+  .app-btn-text strong { font-size: 1.1rem; font-weight: 800; }
+  .app-btn--disabled { opacity: .65; cursor: not-allowed; }
+  .app-btn--disabled:hover { transform: none; box-shadow: none; background: #101010; }
+  #join .app-download { align-items: flex-start; margin: 18px 0 0; }
+  #join .app-download-btns { justify-content: flex-start; }
+  @media (max-width: 900px) { #join .app-download { align-items: center; } #join .app-download-btns { justify-content: center; } }
+  @media (max-width: 480px) { .app-download { width: 100%; } .app-btn { width: 100%; justify-content: center; } }
 
   /* ===== RGS2 – TRUST LOGOS ===== */
   #trust { background: var(--bg-soft); padding: 48px 48px; }
@@ -1649,6 +1690,20 @@ const LANDING_BODY = `
     <a href="/auth/login" class="hero-btn-primary">Get Started for Free</a>
     <a href="/guide" class="hero-btn-secondary">See How It Works</a>
   </div>
+
+  <div class="app-download">
+    <span class="app-download-label">Get the RGS mobile app</span>
+    <div class="app-download-btns">
+      <a href="${ANDROID_APK_URL}" download="RGS-1.01.apk" class="app-btn" id="androidDownloadBtn" aria-label="Download the RGS Android app (APK)">
+        ${APP_ICON_ANDROID}
+        <span class="app-btn-text"><small>Download for</small><strong>Android</strong></span>
+      </a>
+      ${IOS_BTN}
+        ${APP_ICON_IOS}
+        <span class="app-btn-text"><small>${IOS_SUB}</small><strong>App Store</strong></span>
+      </a>
+    </div>
+  </div>
   <div class="hero-badge">⚡ 10× Faster Results</div>
   <div class="hero-mockup fade-up delay-3">
     <div class="hero-mockup-card">
@@ -2061,6 +2116,20 @@ const LANDING_BODY = `
       <h2>Join the Schools Getting Results Right</h2>
       <p>With tools designed to make every part of result generation faster and more accurate, and a support team always ready to help — we invite your school to get started for free today.</p>
       <a href="/auth/login" class="btn-solid" style="display:inline-block;font-size:1rem;padding:14px 32px;">Get Started for Free</a>
+
+  <div class="app-download">
+    <span class="app-download-label">Or get the mobile app</span>
+    <div class="app-download-btns">
+      <a href="${ANDROID_APK_URL}" download="RGS-1.01.apk" class="app-btn" id="androidDownloadBtn" aria-label="Download the RGS Android app (APK)">
+        ${APP_ICON_ANDROID}
+        <span class="app-btn-text"><small>Download for</small><strong>Android</strong></span>
+      </a>
+      ${IOS_BTN}
+        ${APP_ICON_IOS}
+        <span class="app-btn-text"><small>${IOS_SUB}</small><strong>App Store</strong></span>
+      </a>
+    </div>
+  </div>
     </div>
     <div class="join-visual">🎉</div>
   </div>
