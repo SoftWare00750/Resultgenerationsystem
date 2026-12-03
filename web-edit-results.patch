@@ -1,0 +1,345 @@
+diff --git a/result-generation-system/src/app/teacher/results/page.tsx b/result-generation-system/src/app/teacher/results/page.tsx
+index 29a19cf..208e419 100644
+--- a/result-generation-system/src/app/teacher/results/page.tsx
++++ b/result-generation-system/src/app/teacher/results/page.tsx
+@@ -35,7 +35,7 @@ import { useAuthStore } from "@/lib/store/auth-store";
+ import { toast } from "sonner";
+ import {
+   Plus, RefreshCw, Globe, EyeOff,
+-  Trash2, FileText, X, Download,
++  Trash2, FileText, X, Download, Pencil, AlertTriangle,
+ } from "lucide-react";
+ import {
+   Student, Result, Term, ResultType, Session,
+@@ -264,6 +264,10 @@ export default function TeacherResultsPage() {
+   const [dialogOpen, setDialogOpen] = useState(false);
+   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
++  // When set, the dialog is editing this existing result instead of creating one.
++  const [editingResult, setEditingResult] = useState<Result | null>(null);
++  const [teacherClassNames, setTeacherClassNames] = useState<string[]>([]);
++  const [editHeader, setEditHeader] = useState({ studentName: "", admissionNumber: "", class: "" });
+   const [activeTab, setActiveTab] = useState("student");
+   const [newSubjectName, setNewSubjectName] = useState("");
+ 
+@@ -294,7 +298,8 @@ export default function TeacherResultsPage() {
+ 
+   // Which report-sheet layout this result will render as — drives which
+   // fields/tabs are shown below (see getReportStyle in lib/types).
+-  const reportStyle: ReportStyle = getReportStyle(selectedStudent?.class || '', formData.resultType);
++  const currentClass = editingResult ? editHeader.class : (selectedStudent?.class || '');
++  const reportStyle: ReportStyle = getReportStyle(currentClass, formData.resultType);
+   const isMidterm = formData.resultType === 'Midterm';
+ 
+   const LOCAL_STUDENTS_KEY = "system_students_backup";
+@@ -310,6 +315,7 @@ export default function TeacherResultsPage() {
+         sessionsService.getActiveSession().catch(() => null),
+       ]);
+       setActiveSession(session);
++      setTeacherClassNames(classes.map((c: { name: string }) => c.name));
+ 
+       // Remote students
+       let remoteStudents: Student[] = [];
+@@ -359,6 +365,51 @@ export default function TeacherResultsPage() {
+     setSubjects(subjectNames.map(name => emptySubject(name)));
+   };
+ 
++  // ── Open an existing result for editing ────────────────────────────────────
++  const openEdit = (r: Result) => {
++    const student: Student =
++      students.find(s => s.$id === r.studentId) ??
++      // The student may no longer be in the teacher's class list — build a
++      // minimal stand-in from the result itself so it can still be corrected.
++      ({
++        $id: r.studentId, name: r.studentName, admissionNumber: r.admissionNumber,
++        class: r.class, parentId: '', createdAt: r.createdAt,
++      } as Student);
++
++    setEditingResult(r);
++    setSelectedStudent(student);
++    setEditHeader({ studentName: r.studentName, admissionNumber: r.admissionNumber, class: r.class });
++    setFormData({
++      term: r.term,
++      resultType: r.resultType,
++      teacherComment: r.teacherComment ?? "",
++      principalComment: r.principalComment ?? "",
++      house: r.house ?? "",
++      club: r.club ?? "",
++      age: r.age ?? "",
++      gender: r.gender ?? "",
++      dob: r.dob ?? "",
++      height: r.height ?? "",
++      weight: r.weight ?? "",
++      favColor: r.favColor ?? "",
++      classSize: r.classSize ?? "",
++      gradingScaleVariant: r.gradingScaleVariant ?? "waec",
++    });
++    setAttendance({
++      opened: r.attendance?.opened ?? 0,
++      present: r.attendance?.present ?? 0,
++      absent: r.attendance?.absent ?? 0,
++    });
++    setAffective({ ...buildDefaultRatings(AFFECTIVE_TRAITS), ...(r.affectiveDomain ?? {}) });
++    setPsychomotor({ ...buildDefaultRatings(PSYCHOMOTOR_SKILLS), ...(r.psychomotorSkills ?? {}) });
++    setSubjects((r.subjects ?? []).map(sub => ({ ...emptySubject(sub.name), ...sub } as AssessmentSubject)));
++    setChecklistDomains(r.checklistDomains?.length ? r.checklistDomains : buildDefaultChecklist());
++    setRatedDomains(r.ratedDomains?.length ? r.ratedDomains : buildDefaultRatedDomains());
++    setNewSubjectName('');
++    setActiveTab('student');
++    setDialogOpen(true);
++  };
++
+   // Per-field max marks for each breakdown field
+   const FIELD_MAX: Record<string, number> = {
+     notes: 5, assignment: 5, test: 10,
+@@ -422,10 +473,14 @@ export default function TeacherResultsPage() {
+ 
+   // ── Save result ─────────────────────────────────────────────────────────────
+   const handleSave = async () => {
+-    if (!selectedStudent || !user || !activeSession) {
++    if (!selectedStudent || !user || (!activeSession && !editingResult)) {
+       toast.error('Select a student and ensure an active session exists');
+       return;
+     }
++    if (editingResult && (!editHeader.studentName.trim() || !editHeader.admissionNumber.trim() || !editHeader.class.trim())) {
++      toast.error('Student name, admission number and class cannot be empty');
++      return;
++    }
+     const isChecklistOnly = reportStyle === 'preschool' && !isMidterm;
+     if (!isChecklistOnly && !subjects.length) { toast.error('Add at least one subject'); return; }
+ 
+@@ -448,6 +503,51 @@ export default function TeacherResultsPage() {
+       }
+     }
+ 
++    if (editingResult) {
++      try {
++        await resultsService.updateResult(editingResult.$id, {
++          studentName:     editHeader.studentName.trim(),
++          admissionNumber: editHeader.admissionNumber.trim(),
++          class:           editHeader.class.trim(),
++          term:            formData.term,
++          resultType:      formData.resultType,
++          subjects:        isChecklistOnly ? [] : subjects,
++          teacherComment:  formData.teacherComment,
++          principalComment: formData.principalComment,
++          attendance,
++          affectiveDomain: reportStyle === 'nursery' || isChecklistOnly ? undefined : affective,
++          psychomotorSkills: reportStyle === 'nursery' || isChecklistOnly ? undefined : psychomotor,
++          house:           formData.house,
++          club:            formData.club,
++          age:             formData.age,
++          gender:          formData.gender,
++          dob:             formData.dob,
++          height:          formData.height,
++          weight:          formData.weight,
++          favColor:        formData.favColor,
++          classSize:       formData.classSize,
++          gradingScaleVariant: reportStyle === 'standard' ? formData.gradingScaleVariant : undefined,
++          checklistDomains: isChecklistOnly ? checklistDomains : undefined,
++          ratedDomains:    reportStyle === 'nursery' && !isMidterm ? ratedDomains : undefined,
++        });
++        toast.success('Result updated');
++        setDialogOpen(false);
++        resetForm();
++        fetchData();
++      } catch (e: any) {
++        toast.error(e.message || 'Failed to update result');
++      } finally {
++        setSaving(false);
++      }
++      return;
++    }
++
++    if (!activeSession) {
++      toast.error('Ensure an active session exists');
++      setSaving(false);
++      return;
++    }
++
+     try {
+       const saved = await resultsService.createResult({
+         studentId:       selectedStudent.$id,
+@@ -497,6 +597,8 @@ export default function TeacherResultsPage() {
+   };
+ 
+   const resetForm = () => {
++    setEditingResult(null);
++    setEditHeader({ studentName: "", admissionNumber: "", class: "" });
+     setSelectedStudent(null);
+     setFormData({
+       term: 'First', resultType: 'CAT1', teacherComment: '', principalComment: '',
+@@ -562,7 +664,9 @@ export default function TeacherResultsPage() {
+   const totalScore = subjects.reduce((s, sub) => s + (sub.score || 0), 0);
+   const avgScore = subjects.length > 0 ? (totalScore / subjects.length).toFixed(1) : '0.0';
+ 
+-  if (!loading && !activeSession) {
++  // Without an active session nothing can be created, but existing results
++  // must stay reachable so mistakes on them can still be corrected.
++  if (!loading && !activeSession && myResults.length === 0) {
+     return (
+       <DashboardLayout role="teacher">
+         <Card>
+@@ -604,9 +708,11 @@ export default function TeacherResultsPage() {
+               </DialogTrigger>
+               <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
+                 <DialogHeader>
+-                  <DialogTitle>Create New Result</DialogTitle>
++                  <DialogTitle>{editingResult ? 'Edit Result' : 'Create New Result'}</DialogTitle>
+                   <DialogDescription>
+-                    Fill in all tabs — Session: {activeSession?.year}
++                    {editingResult
++                      ? `Correct any mistakes on this result sheet — Session: ${editingResult.session}`
++                      : `Fill in all tabs — Session: ${activeSession?.year}`}
+                   </DialogDescription>
+                 </DialogHeader>
+ 
+@@ -620,6 +726,46 @@ export default function TeacherResultsPage() {
+ 
+                   {/* ── Tab 1: Student info ── */}
+                   <TabsContent value="student" className="space-y-4 pt-4">
++                    {editingResult?.published && (
++                      <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
++                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
++                        <span>
++                          This result is <strong>published</strong>. Parents will see your corrections as soon as you save.
++                        </span>
++                      </div>
++                    )}
++                    {editingResult ? (
++                      <div className="grid grid-cols-3 gap-4">
++                        <div className="space-y-2">
++                          <Label>Student Name *</Label>
++                          <Input
++                            value={editHeader.studentName}
++                            onChange={e => setEditHeader(h => ({ ...h, studentName: e.target.value }))}
++                          />
++                        </div>
++                        <div className="space-y-2">
++                          <Label>Admission Number *</Label>
++                          <Input
++                            value={editHeader.admissionNumber}
++                            onChange={e => setEditHeader(h => ({ ...h, admissionNumber: e.target.value }))}
++                          />
++                        </div>
++                        <div className="space-y-2">
++                          <Label>Class *</Label>
++                          <Select
++                            value={editHeader.class}
++                            onValueChange={v => setEditHeader(h => ({ ...h, class: v }))}
++                          >
++                            <SelectTrigger><SelectValue /></SelectTrigger>
++                            <SelectContent>
++                              {Array.from(new Set([editingResult.class, ...teacherClassNames])).map(c => (
++                                <SelectItem key={c} value={c}>{c}</SelectItem>
++                              ))}
++                            </SelectContent>
++                          </Select>
++                        </div>
++                      </div>
++                    ) : (
+                     <div className="space-y-2">
+                       <Label>Select Student *</Label>
+                       <Select value={selectedStudent?.$id || ''} onValueChange={handleStudentSelect}>
+@@ -635,6 +781,7 @@ export default function TeacherResultsPage() {
+                         </SelectContent>
+                       </Select>
+                     </div>
++                    )}
+ 
+                     {selectedStudent && (
+                       <>
+@@ -1063,7 +1210,9 @@ export default function TeacherResultsPage() {
+                     <DialogFooter className="gap-2 pt-4">
+                       <Button variant="outline" onClick={() => setActiveTab('report')} disabled={saving}>← Back</Button>
+                       <Button onClick={handleSave} disabled={saving}>
+-                        {saving ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</> : 'Save Result'}
++                        {saving
++                          ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</>
++                          : editingResult ? 'Save Changes' : 'Save Result'}
+                       </Button>
+                     </DialogFooter>
+                   </TabsContent>
+@@ -1077,7 +1226,7 @@ export default function TeacherResultsPage() {
+         <Card>
+           <CardHeader>
+             <CardTitle>My Results</CardTitle>
+-            <CardDescription>Publish results to make them visible to parents</CardDescription>
++            <CardDescription>Edit a result to correct mistakes, and publish it to make it visible to parents</CardDescription>
+           </CardHeader>
+           <CardContent>
+             {loading ? (
+@@ -1123,6 +1272,9 @@ export default function TeacherResultsPage() {
+                         </TableCell>
+                         <TableCell className="text-right">
+                           <div className="flex justify-end gap-2">
++                            <Button variant="ghost" size="icon" title="Edit result" aria-label="Edit result" onClick={() => openEdit(r)}>
++                              <Pencil className="h-4 w-4" />
++                            </Button>
+                             <Button variant="ghost" size="icon" onClick={() => handlePublishToggle(r)}>
+                               {r.published ? <EyeOff className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+                             </Button>
+diff --git a/result-generation-system/src/lib/services/results.ts b/result-generation-system/src/lib/services/results.ts
+index b94a289..cff2c24 100644
+--- a/result-generation-system/src/lib/services/results.ts
++++ b/result-generation-system/src/lib/services/results.ts
+@@ -36,11 +36,30 @@ interface BackendResult {
+   house?: string;
+   club?: string;
+   age?: string;
++  // Report-sheet extras (gender, dob, height, weight, checklists, ...)
++  extra_data?: Record<string, unknown> | null;
+   _source?: 'sheets_fallback';
+ }
+ 
++// Report-sheet extras that the backend keeps in its `extra_data` JSON column.
++const EXTRA_KEYS = [
++  'gender', 'dob', 'height', 'weight', 'favColor', 'classSize', 'sessionAverage',
++  'gradingScaleVariant', 'checklistDomains', 'ratedDomains',
++] as const;
++
++function pickExtras(data: Partial<Result>): Record<string, unknown> {
++  const out: Record<string, unknown> = {};
++  EXTRA_KEYS.forEach((k) => {
++    const v = (data as Record<string, unknown>)[k];
++    if (v !== undefined) out[k] = v;
++  });
++  return out;
++}
++
+ function mapResult(r: BackendResult): Result {
++  const extra = (r.extra_data ?? {}) as Partial<Result>;
+   return {
++    ...extra,
+     $id: r.id,
+     studentId: r.student_id,
+     studentName: r.student_name,
+@@ -101,6 +120,7 @@ export const resultsService = {
+       house: data.house,
+       club: data.club,
+       age: data.age,
++      ...pickExtras(data),
+     };
+     const res = await api.post<BackendResult>('/results', body);
+     await clearByPrefix('results:');
+@@ -109,6 +129,12 @@ export const resultsService = {
+ 
+   async updateResult(resultId: string, data: Partial<Result>): Promise<Result> {
+     const body: Record<string, unknown> = {};
++    if (data.studentName !== undefined) body.studentName = data.studentName;
++    if (data.admissionNumber !== undefined) body.admissionNumber = data.admissionNumber;
++    if (data.class !== undefined) body.class = data.class;
++    if (data.term !== undefined) body.term = data.term;
++    if (data.session !== undefined) body.session = data.session;
++    if (data.resultType !== undefined) body.resultType = data.resultType;
+     if (data.subjects !== undefined) body.subjects = data.subjects;
+     if (data.teacherComment !== undefined) body.teacherComment = data.teacherComment;
+     if (data.principalComment !== undefined) body.principalComment = data.principalComment;
+@@ -119,6 +145,7 @@ export const resultsService = {
+     if (data.house !== undefined) body.house = data.house;
+     if (data.club !== undefined) body.club = data.club;
+     if (data.age !== undefined) body.age = data.age;
++    Object.assign(body, pickExtras(data));
+     const res = await api.patch<BackendResult>(`/results/${resultId}`, body);
+     await clearByPrefix('results:');
+     return mapResult(res);
