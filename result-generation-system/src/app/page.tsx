@@ -1635,6 +1635,72 @@ address {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
+}
+
+/* ===== MOBILE NAV FIX (hamburger dropdown + Login / Get Started) =====
+   Placed last on purpose: the merged style.css block above re-declares
+   .nav-links (gap, colour) AFTER the mobile rules, and ".nav-links a"
+   was overriding the button styles (white-on-black text turned dark,
+   padding collapsed, buttons shrank). These selectors are more specific. */
+@media (max-width: 900px) {
+  nav .nav-links {
+    position: absolute; top: 100%; left: 0; right: 0;
+    transform: translateY(-8px);
+    display: flex; flex-direction: column; align-items: stretch;
+    gap: 0; font-size: 1rem;
+    padding: 8px 20px 20px;
+    background: #fff; border-bottom: 1px solid var(--border);
+    box-shadow: 0 12px 24px rgba(15,23,42,.12);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    max-height: calc(100vh - 68px);
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  nav .nav-links.mobile-open {
+    transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+  }
+  nav .nav-links > a,
+  nav .nav-links .nav-item > a {
+    display: block; padding: 14px 4px;
+    border-bottom: 1px solid var(--bg-soft);
+    color: var(--text-main);
+  }
+  nav .nav-links .dropdown-menu a { padding: 10px 4px; border-bottom: none; }
+
+  /* Login / Get Started block inside the dropdown */
+  nav .nav-links .nav-cta {
+    display: flex !important; flex-direction: column; align-items: stretch;
+    gap: 12px; width: 100%;
+    margin-top: 12px; padding: 16px 0 0;
+    border-top: 1px solid var(--bg-soft);
+  }
+  nav .nav-links .nav-cta a {
+    display: block; width: 100%; box-sizing: border-box;
+    padding: 14px 20px; border-radius: 999px;
+    font-size: 1rem; font-weight: 700; line-height: 1.2; text-align: center;
+  }
+  nav .nav-links .nav-cta a.btn-outline {
+    background: #fff; color: #0c0c0c; border: 2px solid #0c0c0c;
+  }
+  nav .nav-links .nav-cta a.btn-solid {
+    background: #0c0c0c; color: #fff; border: 2px solid #0c0c0c;
+  }
+  nav .nav-links .nav-cta a.btn-outline:hover { background: #0c0c0c; color: #fff; }
+  nav .nav-links .nav-cta a.btn-solid:hover { background: #000; color: #fff; }
+}
+
+@media (max-width: 480px) {
+  nav .nav-links { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); }
+}
+
+/* Phones in landscape: short viewport, so tighten spacing and put the two
+   buttons side by side so everything fits without a long scroll. */
+@media (max-width: 900px) and (max-height: 500px) {
+  nav .nav-links { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); padding: 4px 24px 12px; }
+  nav .nav-links > a,
+  nav .nav-links .nav-item > a { padding: 10px 4px; }
+  nav .nav-links .nav-cta { flex-direction: row; gap: 12px; padding-top: 12px; margin-top: 8px; }
+  nav .nav-links .nav-cta a { padding: 11px 16px; }
 }`;
 const LANDING_BODY = `
 
@@ -2186,7 +2252,7 @@ const LANDING_BODY = `
     </div>
   </div>
   <div class="footer-bottom">
-    <span>© 2025 Result Generation System — TD Soft. All rights reserved.</span>
+    <span>© 2026 Result Generation System — TD Soft. All rights reserved.</span>
     <div class="footer-social">
       <a href="#" class="social-icon social-facebook" aria-label="Facebook" title="Facebook">
         <svg viewBox="0 0 320 512" xmlns="http://www.w3.org/2000/svg"><path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></svg>
