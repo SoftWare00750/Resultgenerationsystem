@@ -1,0 +1,1429 @@
+From 72c7d843dc38d1914a476df65cdadbd0567dfa82 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 12:04:50 +0000
+Subject: [PATCH] Add Bills section for admin, teacher and parent portals
+
+---
+ .../src/app/admin/bills/page.tsx              | 743 ++++++++++++++++++
+ .../src/app/parent/bills/page.tsx             | 115 +++
+ .../src/app/teacher/bills/page.tsx            | 112 +++
+ .../src/components/bills/BillCard.tsx         |  54 ++
+ .../src/components/bills/BillDetailDialog.tsx | 137 ++++
+ .../src/components/layout/DashboardLayout.tsx |   5 +-
+ .../src/lib/services/bills.ts                 |  92 +++
+ .../src/lib/types/index.ts                    |  53 +-
+ result-generation-system/src/lib/utils.ts     |   6 +-
+ 9 files changed, 1314 insertions(+), 3 deletions(-)
+ create mode 100644 result-generation-system/src/app/admin/bills/page.tsx
+ create mode 100644 result-generation-system/src/app/parent/bills/page.tsx
+ create mode 100644 result-generation-system/src/app/teacher/bills/page.tsx
+ create mode 100644 result-generation-system/src/components/bills/BillCard.tsx
+ create mode 100644 result-generation-system/src/components/bills/BillDetailDialog.tsx
+ create mode 100644 result-generation-system/src/lib/services/bills.ts
+
+diff --git a/result-generation-system/src/app/admin/bills/page.tsx b/result-generation-system/src/app/admin/bills/page.tsx
+new file mode 100644
+index 0000000..fbf5915
+--- /dev/null
++++ b/result-generation-system/src/app/admin/bills/page.tsx
+@@ -0,0 +1,743 @@
++"use client";
++
++import { useEffect, useMemo, useState } from "react";
++import { DashboardLayout } from "@/components/layout/DashboardLayout";
++import { Button } from "@/components/ui/button";
++import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
++import {
++  Table,
++  TableBody,
++  TableCell,
++  TableHead,
++  TableHeader,
++  TableRow,
++} from "@/components/ui/table";
++import {
++  Dialog,
++  DialogContent,
++  DialogDescription,
++  DialogFooter,
++  DialogHeader,
++  DialogTitle,
++} from "@/components/ui/dialog";
++import {
++  AlertDialog,
++  AlertDialogAction,
++  AlertDialogCancel,
++  AlertDialogContent,
++  AlertDialogDescription,
++  AlertDialogFooter,
++  AlertDialogHeader,
++  AlertDialogTitle,
++} from "@/components/ui/alert-dialog";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { EmptyState } from "@/components/shared/EmptyState";
++import {
++  BillDetailDialog,
++  BillStatusBadge,
++  billPeriod,
++} from "@/components/bills/BillDetailDialog";
++import { billsService } from "@/lib/services/bills";
++import { classesService } from "@/lib/services/classes";
++import { sessionsService } from "@/lib/services/sessions";
++import { toast } from "sonner";
++import {
++  Plus,
++  Receipt,
++  RefreshCw,
++  Pencil,
++  Eye,
++  Trash2,
++  Send,
++  EyeOff,
++  X,
++} from "lucide-react";
++import { Bill, BillItem, Class, Term } from "@/lib/types";
++import { cn, formatDate, formatNaira } from "@/lib/utils";
++
++const TERMS: Term[] = ["First", "Second", "Third"];
++
++const textareaClass =
++  "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
++
++/** Item rows keep the amount as a string so the input can be edited freely. */
++interface ItemRow {
++  name: string;
++  amount: string;
++}
++
++interface FormState {
++  title: string;
++  description: string;
++  term: Term | "";
++  session: string;
++  dueDate: string;
++  paymentInstructions: string;
++}
++
++const emptyForm = (session = ""): FormState => ({
++  title: "",
++  description: "",
++  term: "",
++  session,
++  dueDate: "",
++  paymentInstructions: "",
++});
++
++const emptyItems = (): ItemRow[] => [{ name: "Tuition", amount: "" }];
++
++type Pending =
++  | { kind: "publish" | "unpublish" | "delete"; bill: Bill }
++  | null;
++
++export default function AdminBillsPage() {
++  const [bills, setBills] = useState<Bill[]>([]);
++  const [classes, setClasses] = useState<Class[]>([]);
++  const [activeSession, setActiveSession] = useState("");
++  const [loading, setLoading] = useState(true);
++  const [saving, setSaving] = useState(false);
++  const [busy, setBusy] = useState(false);
++
++  const [statusFilter, setStatusFilter] = useState("all");
++  const [classFilter, setClassFilter] = useState("all");
++
++  const [dialogOpen, setDialogOpen] = useState(false);
++  const [editing, setEditing] = useState<Bill | null>(null);
++  const [form, setForm] = useState<FormState>(emptyForm());
++  const [items, setItems] = useState<ItemRow[]>(emptyItems());
++  const [classIds, setClassIds] = useState<string[]>([]);
++
++  const [viewing, setViewing] = useState<Bill | null>(null);
++  const [pending, setPending] = useState<Pending>(null);
++
++  const fetchData = async () => {
++    setLoading(true);
++    try {
++      const [billsData, classesData, session] = await Promise.all([
++        billsService.getBills(),
++        classesService.getAllClasses(),
++        sessionsService.getActiveSession().catch(() => null),
++      ]);
++      setBills(billsData);
++      setClasses(classesData);
++      setActiveSession(session?.year ?? "");
++    } catch (err: any) {
++      toast.error(err?.message || "Failed to load bills");
++    } finally {
++      setLoading(false);
++    }
++  };
++
++  useEffect(() => {
++    fetchData();
++  }, []);
++
++  const total = useMemo(
++    () => items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0),
++    [items]
++  );
++
++  const filtered = bills.filter((b) => {
++    if (statusFilter === "published" && !b.published) return false;
++    if (statusFilter === "draft" && b.published) return false;
++    if (classFilter !== "all" && !b.classes.includes(classFilter)) return false;
++    return true;
++  });
++
++  // ── dialog helpers ────────────────────────────────────────────────────────
++
++  const resetForm = () => {
++    setEditing(null);
++    setForm(emptyForm(activeSession));
++    setItems(emptyItems());
++    setClassIds([]);
++  };
++
++  const openCreate = () => {
++    resetForm();
++    setDialogOpen(true);
++  };
++
++  const openEdit = (bill: Bill) => {
++    setEditing(bill);
++    setForm({
++      title: bill.title,
++      description: bill.description ?? "",
++      term: bill.term ?? "",
++      session: bill.session ?? "",
++      dueDate: bill.dueDate ?? "",
++      paymentInstructions: bill.paymentInstructions ?? "",
++    });
++    setItems(bill.items.map((it) => ({ name: it.name, amount: String(it.amount) })));
++    // Bills store class names; the form works with class ids.
++    setClassIds(classes.filter((c) => bill.classes.includes(c.name)).map((c) => c.$id));
++    setDialogOpen(true);
++  };
++
++  const toggleClass = (id: string) =>
++    setClassIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
++
++  const updateItem = (index: number, patch: Partial<ItemRow>) =>
++    setItems((prev) => prev.map((it, i) => (i === index ? { ...it, ...patch } : it)));
++
++  const validate = (): BillItem[] | null => {
++    if (!form.title.trim()) {
++      toast.error("Enter a title for the bill");
++      return null;
++    }
++    if (classIds.length === 0) {
++      toast.error("Select at least one class");
++      return null;
++    }
++    const cleaned: BillItem[] = [];
++    for (const [i, it] of items.entries()) {
++      const name = it.name.trim();
++      const hasAmount = it.amount.trim() !== "";
++      if (!name && !hasAmount) continue; // ignore fully blank rows
++      const amount = Number(it.amount);
++      if (!name) {
++        toast.error(`Item ${i + 1} needs a name`);
++        return null;
++      }
++      if (!hasAmount || !Number.isFinite(amount) || amount < 0) {
++        toast.error(`Enter an amount for "${name}"`);
++        return null;
++      }
++      cleaned.push({ name, amount });
++    }
++    if (cleaned.length === 0) {
++      toast.error("Add at least one bill item");
++      return null;
++    }
++    return cleaned;
++  };
++
++  const handleSave = async (publish: boolean) => {
++    const cleaned = validate();
++    if (!cleaned) return;
++    setSaving(true);
++    try {
++      const payload = {
++        title: form.title.trim(),
++        description: form.description.trim(),
++        term: form.term,
++        session: form.session.trim(),
++        dueDate: form.dueDate,
++        paymentInstructions: form.paymentInstructions.trim(),
++        items: cleaned,
++        classIds,
++      };
++      if (editing) {
++        await billsService.updateBill(editing.$id, publish ? { ...payload, published: true } : payload);
++        toast.success(publish ? "Bill saved and published" : "Bill saved");
++      } else {
++        await billsService.createBill({ ...payload, published: publish });
++        toast.success(publish ? "Bill published" : "Bill saved as draft");
++      }
++      setDialogOpen(false);
++      resetForm();
++      fetchData();
++    } catch (err: any) {
++      toast.error(err?.message || "Failed to save bill");
++    } finally {
++      setSaving(false);
++    }
++  };
++
++  const runPending = async () => {
++    if (!pending) return;
++    setBusy(true);
++    try {
++      if (pending.kind === "delete") {
++        await billsService.deleteBill(pending.bill.$id);
++        toast.success("Bill deleted");
++      } else {
++        const publish = pending.kind === "publish";
++        await billsService.setPublished(pending.bill.$id, publish);
++        toast.success(publish ? "Bill published" : "Bill unpublished");
++      }
++      setPending(null);
++      fetchData();
++    } catch (err: any) {
++      toast.error(err?.message || "Action failed");
++    } finally {
++      setBusy(false);
++    }
++  };
++
++  const audience = (bill: Bill) => bill.classes.join(", ");
++
++  return (
++    <DashboardLayout role="admin">
++      <div className="space-y-6">
++        <div className="flex flex-wrap items-center justify-between gap-3">
++          <div>
++            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
++              <Receipt className="h-6 w-6" />
++              Bills
++            </h1>
++            <p className="text-muted-foreground text-sm mt-1">
++              Create fee bills for your classes. Parents and class teachers can see a bill once you
++              publish it.
++            </p>
++          </div>
++          <div className="flex gap-2">
++            <Button variant="outline" onClick={fetchData} disabled={loading}>
++              <RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />
++              Refresh
++            </Button>
++            <Button onClick={openCreate} disabled={classes.length === 0}>
++              <Plus className="mr-2 h-4 w-4" /> Create Bill
++            </Button>
++          </div>
++        </div>
++
++        {!loading && classes.length === 0 && (
++          <Card>
++            <CardContent className="py-4 text-sm text-muted-foreground">
++              You need at least one class before you can create a bill. Add classes under{" "}
++              <span className="font-medium text-foreground">Classes</span>.
++            </CardContent>
++          </Card>
++        )}
++
++        <Card>
++          <CardHeader>
++            <div className="flex flex-wrap items-end justify-between gap-3">
++              <div>
++                <CardTitle>All Bills</CardTitle>
++                <CardDescription>
++                  {filtered.length} bill{filtered.length !== 1 ? "s" : ""} shown
++                </CardDescription>
++              </div>
++              <div className="flex flex-wrap gap-2">
++                <Select value={statusFilter} onValueChange={setStatusFilter}>
++                  <SelectTrigger className="w-[140px]">
++                    <SelectValue />
++                  </SelectTrigger>
++                  <SelectContent>
++                    <SelectItem value="all">All statuses</SelectItem>
++                    <SelectItem value="published">Published</SelectItem>
++                    <SelectItem value="draft">Drafts</SelectItem>
++                  </SelectContent>
++                </Select>
++                <Select value={classFilter} onValueChange={setClassFilter}>
++                  <SelectTrigger className="w-[160px]">
++                    <SelectValue />
++                  </SelectTrigger>
++                  <SelectContent>
++                    <SelectItem value="all">All classes</SelectItem>
++                    {classes.map((c) => (
++                      <SelectItem key={c.$id} value={c.name}>
++                        {c.name}
++                      </SelectItem>
++                    ))}
++                  </SelectContent>
++                </Select>
++              </div>
++            </div>
++          </CardHeader>
++          <CardContent className="p-0">
++            {loading ? (
++              <div className="flex justify-center py-12">
++                <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
++              </div>
++            ) : bills.length === 0 ? (
++              <EmptyState
++                icon={Receipt}
++                title="No bills yet"
++                description="Create a bill for one or more classes. It stays a draft until you publish it."
++                action={classes.length ? { label: "Create Bill", onClick: openCreate } : undefined}
++              />
++            ) : filtered.length === 0 ? (
++              <p className="py-10 text-center text-sm text-muted-foreground">
++                No bills match these filters.
++              </p>
++            ) : (
++              <Table>
++                <TableHeader>
++                  <TableRow>
++                    <TableHead>Bill</TableHead>
++                    <TableHead>Classes</TableHead>
++                    <TableHead className="text-right">Total</TableHead>
++                    <TableHead>Due</TableHead>
++                    <TableHead>Status</TableHead>
++                    <TableHead className="text-right">Actions</TableHead>
++                  </TableRow>
++                </TableHeader>
++                <TableBody>
++                  {filtered.map((bill) => (
++                    <TableRow key={bill.$id}>
++                      <TableCell>
++                        <p className="font-medium">{bill.title}</p>
++                        {billPeriod(bill) && (
++                          <p className="text-xs text-muted-foreground">{billPeriod(bill)}</p>
++                        )}
++                      </TableCell>
++                      <TableCell className="max-w-[220px]">
++                        <p className="truncate" title={audience(bill)}>
++                          {audience(bill)}
++                        </p>
++                      </TableCell>
++                      <TableCell className="text-right font-medium tabular-nums">
++                        {formatNaira(bill.totalAmount)}
++                      </TableCell>
++                      <TableCell className="whitespace-nowrap">
++                        {bill.dueDate ? formatDate(bill.dueDate, "PP") : "—"}
++                      </TableCell>
++                      <TableCell>
++                        <BillStatusBadge published={bill.published} />
++                      </TableCell>
++                      <TableCell>
++                        <div className="flex justify-end gap-1">
++                          <Button
++                            variant="ghost"
++                            size="icon"
++                            title="View"
++                            aria-label={`View ${bill.title}`}
++                            onClick={() => setViewing(bill)}
++                          >
++                            <Eye className="h-4 w-4" />
++                          </Button>
++                          <Button
++                            variant="ghost"
++                            size="icon"
++                            title="Edit"
++                            aria-label={`Edit ${bill.title}`}
++                            onClick={() => openEdit(bill)}
++                          >
++                            <Pencil className="h-4 w-4" />
++                          </Button>
++                          <Button
++                            variant="ghost"
++                            size="icon"
++                            title={bill.published ? "Unpublish" : "Publish"}
++                            aria-label={`${bill.published ? "Unpublish" : "Publish"} ${bill.title}`}
++                            onClick={() =>
++                              setPending({ kind: bill.published ? "unpublish" : "publish", bill })
++                            }
++                          >
++                            {bill.published ? (
++                              <EyeOff className="h-4 w-4" />
++                            ) : (
++                              <Send className="h-4 w-4" />
++                            )}
++                          </Button>
++                          <Button
++                            variant="ghost"
++                            size="icon"
++                            title="Delete"
++                            aria-label={`Delete ${bill.title}`}
++                            onClick={() => setPending({ kind: "delete", bill })}
++                          >
++                            <Trash2 className="h-4 w-4 text-destructive" />
++                          </Button>
++                        </div>
++                      </TableCell>
++                    </TableRow>
++                  ))}
++                </TableBody>
++              </Table>
++            )}
++          </CardContent>
++        </Card>
++      </div>
++
++      {/* Create / edit */}
++      <Dialog
++        open={dialogOpen}
++        onOpenChange={(open) => {
++          setDialogOpen(open);
++          if (!open) resetForm();
++        }}
++      >
++        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
++          <DialogHeader>
++            <DialogTitle>{editing ? "Edit bill" : "Create bill"}</DialogTitle>
++            <DialogDescription>
++              {editing?.published
++                ? "This bill is published. Changes are visible to parents and teachers as soon as you save."
++                : "Pick the classes this bill is for, then list what it covers."}
++            </DialogDescription>
++          </DialogHeader>
++
++          <div className="space-y-5 py-2">
++            <div className="space-y-2">
++              <Label htmlFor="bill-title">Title *</Label>
++              <Input
++                id="bill-title"
++                placeholder="e.g. Third Term School Fees"
++                value={form.title}
++                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
++              />
++            </div>
++
++            <div className="space-y-2">
++              <div className="flex items-center justify-between">
++                <Label>Classes *</Label>
++                <div className="flex gap-1">
++                  <Button
++                    type="button"
++                    variant="ghost"
++                    size="sm"
++                    onClick={() => setClassIds(classes.map((c) => c.$id))}
++                  >
++                    Select all
++                  </Button>
++                  <Button
++                    type="button"
++                    variant="ghost"
++                    size="sm"
++                    onClick={() => setClassIds([])}
++                    disabled={classIds.length === 0}
++                  >
++                    Clear
++                  </Button>
++                </div>
++              </div>
++              <div className="flex flex-wrap gap-2 rounded-md border bg-muted/30 p-2">
++                {classes.map((c) => {
++                  const on = classIds.includes(c.$id);
++                  return (
++                    <button
++                      key={c.$id}
++                      type="button"
++                      aria-pressed={on}
++                      onClick={() => toggleClass(c.$id)}
++                      className={cn(
++                        "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors touch-manipulation",
++                        on
++                          ? "border-primary bg-primary text-primary-foreground"
++                          : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
++                      )}
++                    >
++                      {c.name}
++                    </button>
++                  );
++                })}
++              </div>
++              <p className="text-xs text-muted-foreground">
++                {classIds.length === 0
++                  ? "Parents with a pupil in a selected class will see this bill."
++                  : `${classIds.length} class${classIds.length !== 1 ? "es" : ""} selected`}
++              </p>
++            </div>
++
++            <div className="grid gap-4 sm:grid-cols-3">
++              <div className="space-y-2">
++                <Label>Term</Label>
++                <Select
++                  value={form.term || "none"}
++                  onValueChange={(v) =>
++                    setForm((f) => ({ ...f, term: v === "none" ? "" : (v as Term) }))
++                  }
++                >
++                  <SelectTrigger>
++                    <SelectValue />
++                  </SelectTrigger>
++                  <SelectContent>
++                    <SelectItem value="none">Not specified</SelectItem>
++                    {TERMS.map((t) => (
++                      <SelectItem key={t} value={t}>
++                        {t} term
++                      </SelectItem>
++                    ))}
++                  </SelectContent>
++                </Select>
++              </div>
++              <div className="space-y-2">
++                <Label htmlFor="bill-session">Session</Label>
++                <Input
++                  id="bill-session"
++                  placeholder="2025/2026"
++                  value={form.session}
++                  onChange={(e) => setForm((f) => ({ ...f, session: e.target.value }))}
++                />
++              </div>
++              <div className="space-y-2">
++                <Label htmlFor="bill-due">Due date</Label>
++                <Input
++                  id="bill-due"
++                  type="date"
++                  value={form.dueDate}
++                  onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
++                />
++              </div>
++            </div>
++
++            <div className="space-y-2">
++              <Label>Bill items *</Label>
++              <div className="space-y-2">
++                {items.map((it, i) => (
++                  <div key={i} className="flex gap-2">
++                    <Input
++                      aria-label={`Item ${i + 1} name`}
++                      placeholder="Item (e.g. Tuition)"
++                      value={it.name}
++                      onChange={(e) => updateItem(i, { name: e.target.value })}
++                    />
++                    <Input
++                      aria-label={`Item ${i + 1} amount`}
++                      className="w-36 shrink-0"
++                      type="number"
++                      inputMode="decimal"
++                      min="0"
++                      step="0.01"
++                      placeholder="Amount (₦)"
++                      value={it.amount}
++                      onChange={(e) => updateItem(i, { amount: e.target.value })}
++                    />
++                    <Button
++                      type="button"
++                      variant="ghost"
++                      size="icon"
++                      aria-label={`Remove item ${i + 1}`}
++                      disabled={items.length === 1}
++                      onClick={() => setItems((prev) => prev.filter((_, idx) => idx !== i))}
++                    >
++                      <X className="h-4 w-4" />
++                    </Button>
++                  </div>
++                ))}
++              </div>
++              <div className="flex items-center justify-between pt-1">
++                <Button
++                  type="button"
++                  variant="outline"
++                  size="sm"
++                  onClick={() => setItems((prev) => [...prev, { name: "", amount: "" }])}
++                >
++                  <Plus className="mr-1.5 h-3.5 w-3.5" /> Add item
++                </Button>
++                <p className="text-sm">
++                  <span className="text-muted-foreground">Total </span>
++                  <span className="font-semibold tabular-nums">{formatNaira(total)}</span>
++                </p>
++              </div>
++            </div>
++
++            <div className="space-y-2">
++              <Label htmlFor="bill-desc">Note to parents</Label>
++              <textarea
++                id="bill-desc"
++                className={textareaClass}
++                placeholder="Optional. Anything parents should know about this bill."
++                value={form.description}
++                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
++              />
++            </div>
++
++            <div className="space-y-2">
++              <Label htmlFor="bill-pay">How to pay</Label>
++              <textarea
++                id="bill-pay"
++                className={textareaClass}
++                placeholder="Optional. e.g. bank name, account number, or ‘pay at the bursar’s office’."
++                value={form.paymentInstructions}
++                onChange={(e) => setForm((f) => ({ ...f, paymentInstructions: e.target.value }))}
++              />
++            </div>
++          </div>
++
++          <DialogFooter className="gap-2 sm:gap-2">
++            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
++              Cancel
++            </Button>
++            {editing ? (
++              <>
++                <Button
++                  type="button"
++                  variant={editing.published ? "default" : "outline"}
++                  disabled={saving}
++                  onClick={() => handleSave(false)}
++                >
++                  {saving ? "Saving…" : "Save changes"}
++                </Button>
++                {!editing.published && (
++                  <Button type="button" disabled={saving} onClick={() => handleSave(true)}>
++                    Save &amp; publish
++                  </Button>
++                )}
++              </>
++            ) : (
++              <>
++                <Button
++                  type="button"
++                  variant="outline"
++                  disabled={saving}
++                  onClick={() => handleSave(false)}
++                >
++                  Save as draft
++                </Button>
++                <Button type="button" disabled={saving} onClick={() => handleSave(true)}>
++                  {saving ? "Saving…" : "Publish"}
++                </Button>
++              </>
++            )}
++          </DialogFooter>
++        </DialogContent>
++      </Dialog>
++
++      <BillDetailDialog
++        bill={viewing}
++        open={!!viewing}
++        onOpenChange={(open) => !open && setViewing(null)}
++        showStatus
++      />
++
++      {/* Publish / unpublish / delete confirmation */}
++      <AlertDialog open={!!pending} onOpenChange={(open) => !open && !busy && setPending(null)}>
++        <AlertDialogContent>
++          <AlertDialogHeader>
++            <AlertDialogTitle>
++              {pending?.kind === "publish" && "Publish this bill?"}
++              {pending?.kind === "unpublish" && "Unpublish this bill?"}
++              {pending?.kind === "delete" && "Delete this bill?"}
++            </AlertDialogTitle>
++            <AlertDialogDescription>
++              {pending?.kind === "publish" &&
++                `Parents of pupils in ${pending.bill.classes.join(", ")} and those classes' teachers will be able to see “${pending.bill.title}”.`}
++              {pending?.kind === "unpublish" &&
++                `“${pending.bill.title}” will be hidden from parents and teachers. You can publish it again later.`}
++              {pending?.kind === "delete" &&
++                `“${pending.bill.title}” will be permanently deleted${
++                  pending.bill.published ? " and removed from what parents and teachers can see" : ""
++                }. This can’t be undone.`}
++            </AlertDialogDescription>
++          </AlertDialogHeader>
++          <AlertDialogFooter>
++            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
++            <AlertDialogAction
++              disabled={busy}
++              onClick={(e) => {
++                e.preventDefault();
++                runPending();
++              }}
++              className={
++                pending?.kind === "delete"
++                  ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
++                  : undefined
++              }
++            >
++              {busy
++                ? "Working…"
++                : pending?.kind === "publish"
++                ? "Publish"
++                : pending?.kind === "unpublish"
++                ? "Unpublish"
++                : "Delete"}
++            </AlertDialogAction>
++          </AlertDialogFooter>
++        </AlertDialogContent>
++      </AlertDialog>
++    </DashboardLayout>
++  );
++}
+diff --git a/result-generation-system/src/app/parent/bills/page.tsx b/result-generation-system/src/app/parent/bills/page.tsx
+new file mode 100644
+index 0000000..5c4234d
+--- /dev/null
++++ b/result-generation-system/src/app/parent/bills/page.tsx
+@@ -0,0 +1,115 @@
++"use client";
++
++import { useEffect, useMemo, useState } from "react";
++import { DashboardLayout } from "@/components/layout/DashboardLayout";
++import { Button } from "@/components/ui/button";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select";
++import { EmptyState } from "@/components/shared/EmptyState";
++import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
++import { BillCard } from "@/components/bills/BillCard";
++import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
++import { billsService } from "@/lib/services/bills";
++import { toast } from "sonner";
++import { Receipt, RefreshCw } from "lucide-react";
++import { Bill } from "@/lib/types";
++
++export default function ParentBillsPage() {
++  const [bills, setBills] = useState<Bill[]>([]);
++  const [loading, setLoading] = useState(true);
++  const [wardFilter, setWardFilter] = useState("all");
++  const [selected, setSelected] = useState<Bill | null>(null);
++
++  const fetchData = async () => {
++    setLoading(true);
++    try {
++      setBills(await billsService.getBills());
++    } catch (err: any) {
++      toast.error(err?.message || "Failed to load bills");
++    } finally {
++      setLoading(false);
++    }
++  };
++
++  useEffect(() => {
++    fetchData();
++  }, []);
++
++  // Only wards that have at least one bill are offered as a filter.
++  const wards = useMemo(() => {
++    const map = new Map<string, { id: string; name: string; class: string }>();
++    bills.forEach((b) => b.wards?.forEach((w) => map.set(w.id, w)));
++    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
++  }, [bills]);
++
++  const shown = bills.filter(
++    (b) => wardFilter === "all" || b.wards?.some((w) => w.id === wardFilter)
++  );
++
++  return (
++    <DashboardLayout role="parent">
++      <div className="space-y-6">
++        <div className="flex flex-wrap items-center justify-between gap-3">
++          <div>
++            <h1 className="text-3xl font-bold">School Bills</h1>
++            <p className="text-muted-foreground">
++              Fees the school has issued for your children’s classes
++            </p>
++          </div>
++          <div className="flex gap-2">
++            {wards.length > 1 && (
++              <Select value={wardFilter} onValueChange={setWardFilter}>
++                <SelectTrigger className="w-[180px]">
++                  <SelectValue />
++                </SelectTrigger>
++                <SelectContent>
++                  <SelectItem value="all">All wards</SelectItem>
++                  {wards.map((w) => (
++                    <SelectItem key={w.id} value={w.id}>
++                      {w.name}
++                    </SelectItem>
++                  ))}
++                </SelectContent>
++              </Select>
++            )}
++            <Button variant="outline" onClick={fetchData} disabled={loading}>
++              <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
++              Refresh
++            </Button>
++          </div>
++        </div>
++
++        {loading ? (
++          <LoadingSpinner />
++        ) : shown.length === 0 ? (
++          <EmptyState
++            icon={Receipt}
++            title="No bills yet"
++            description={
++              bills.length === 0
++                ? "When the school publishes a bill for your child’s class, it will appear here."
++                : "No bills for this ward."
++            }
++          />
++        ) : (
++          <div className="space-y-3">
++            {shown.map((bill) => (
++              <BillCard key={bill.$id} bill={bill} onOpen={setSelected} showWards />
++            ))}
++          </div>
++        )}
++      </div>
++
++      <BillDetailDialog
++        bill={selected}
++        open={!!selected}
++        onOpenChange={(open) => !open && setSelected(null)}
++      />
++    </DashboardLayout>
++  );
++}
+diff --git a/result-generation-system/src/app/teacher/bills/page.tsx b/result-generation-system/src/app/teacher/bills/page.tsx
+new file mode 100644
+index 0000000..6f151f2
+--- /dev/null
++++ b/result-generation-system/src/app/teacher/bills/page.tsx
+@@ -0,0 +1,112 @@
++"use client";
++
++import { useEffect, useMemo, useState } from "react";
++import { DashboardLayout } from "@/components/layout/DashboardLayout";
++import { Button } from "@/components/ui/button";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select";
++import { EmptyState } from "@/components/shared/EmptyState";
++import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
++import { BillCard } from "@/components/bills/BillCard";
++import { BillDetailDialog } from "@/components/bills/BillDetailDialog";
++import { billsService } from "@/lib/services/bills";
++import { toast } from "sonner";
++import { Receipt, RefreshCw } from "lucide-react";
++import { Bill } from "@/lib/types";
++
++export default function TeacherBillsPage() {
++  const [bills, setBills] = useState<Bill[]>([]);
++  const [loading, setLoading] = useState(true);
++  const [classFilter, setClassFilter] = useState("all");
++  const [selected, setSelected] = useState<Bill | null>(null);
++
++  const fetchData = async () => {
++    setLoading(true);
++    try {
++      setBills(await billsService.getBills());
++    } catch (err: any) {
++      toast.error(err?.message || "Failed to load bills");
++    } finally {
++      setLoading(false);
++    }
++  };
++
++  useEffect(() => {
++    fetchData();
++  }, []);
++
++  // The API only returns the classes assigned to this teacher, so this is
++  // exactly the teacher's own class list (for the bills that exist).
++  const myClasses = useMemo(
++    () => [...new Set(bills.flatMap((b) => b.classes))].sort(),
++    [bills]
++  );
++  const shown = bills.filter((b) => classFilter === "all" || b.classes.includes(classFilter));
++
++  return (
++    <DashboardLayout role="teacher">
++      <div className="space-y-6">
++        <div className="flex flex-wrap items-center justify-between gap-3">
++          <div>
++            <h1 className="text-3xl font-bold">Class Bills</h1>
++            <p className="text-muted-foreground">
++              Bills the school has issued for the classes assigned to you
++            </p>
++          </div>
++          <div className="flex gap-2">
++            {myClasses.length > 1 && (
++              <Select value={classFilter} onValueChange={setClassFilter}>
++                <SelectTrigger className="w-[160px]">
++                  <SelectValue />
++                </SelectTrigger>
++                <SelectContent>
++                  <SelectItem value="all">All my classes</SelectItem>
++                  {myClasses.map((c) => (
++                    <SelectItem key={c} value={c}>
++                      {c}
++                    </SelectItem>
++                  ))}
++                </SelectContent>
++              </Select>
++            )}
++            <Button variant="outline" onClick={fetchData} disabled={loading}>
++              <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
++              Refresh
++            </Button>
++          </div>
++        </div>
++
++        {loading ? (
++          <LoadingSpinner />
++        ) : shown.length === 0 ? (
++          <EmptyState
++            icon={Receipt}
++            title="No bills yet"
++            description={
++              bills.length === 0
++                ? "When the school publishes a bill for one of your classes, it will appear here."
++                : "No bills for this class."
++            }
++          />
++        ) : (
++          <div className="space-y-3">
++            {shown.map((bill) => (
++              <BillCard key={bill.$id} bill={bill} onOpen={setSelected} />
++            ))}
++          </div>
++        )}
++      </div>
++
++      <BillDetailDialog
++        bill={selected}
++        open={!!selected}
++        onOpenChange={(open) => !open && setSelected(null)}
++      />
++    </DashboardLayout>
++  );
++}
+diff --git a/result-generation-system/src/components/bills/BillCard.tsx b/result-generation-system/src/components/bills/BillCard.tsx
+new file mode 100644
+index 0000000..405ab31
+--- /dev/null
++++ b/result-generation-system/src/components/bills/BillCard.tsx
+@@ -0,0 +1,54 @@
++"use client";
++
++import { Card, CardContent } from "@/components/ui/card";
++import { Bill } from "@/lib/types";
++import { formatDate, formatNaira } from "@/lib/utils";
++import { billPeriod } from "./BillDetailDialog";
++import { CalendarClock, ChevronRight } from "lucide-react";
++
++interface BillCardProps {
++  bill: Bill;
++  onOpen: (bill: Bill) => void;
++  /** Parent view: show which wards the bill applies to instead of class names. */
++  showWards?: boolean;
++}
++
++export function BillCard({ bill, onOpen, showWards }: BillCardProps) {
++  const audience =
++    showWards && bill.wards?.length
++      ? bill.wards.map((w) => `${w.name} (${w.class})`).join(", ")
++      : bill.classes.join(", ");
++
++  return (
++    <button
++      type="button"
++      onClick={() => onOpen(bill)}
++      className="block w-full text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation"
++    >
++      <Card className="transition-colors hover:bg-muted/40">
++        <CardContent className="flex items-center gap-4 p-4">
++          <div className="min-w-0 flex-1 space-y-1">
++            <p className="font-semibold truncate">{bill.title}</p>
++            <p className="text-sm text-muted-foreground truncate">{audience}</p>
++            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
++              {billPeriod(bill) && <span>{billPeriod(bill)}</span>}
++              {bill.dueDate && (
++                <span className="inline-flex items-center gap-1">
++                  <CalendarClock className="h-3.5 w-3.5" />
++                  Due {formatDate(bill.dueDate, "PP")}
++                </span>
++              )}
++            </div>
++          </div>
++          <div className="text-right shrink-0">
++            <p className="text-lg font-bold tabular-nums">{formatNaira(bill.totalAmount)}</p>
++            <p className="text-xs text-muted-foreground">
++              {bill.items.length} item{bill.items.length !== 1 ? "s" : ""}
++            </p>
++          </div>
++          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
++        </CardContent>
++      </Card>
++    </button>
++  );
++}
+diff --git a/result-generation-system/src/components/bills/BillDetailDialog.tsx b/result-generation-system/src/components/bills/BillDetailDialog.tsx
+new file mode 100644
+index 0000000..9c453be
+--- /dev/null
++++ b/result-generation-system/src/components/bills/BillDetailDialog.tsx
+@@ -0,0 +1,137 @@
++"use client";
++
++import {
++  Dialog,
++  DialogContent,
++  DialogDescription,
++  DialogHeader,
++  DialogTitle,
++} from "@/components/ui/dialog";
++import {
++  Table,
++  TableBody,
++  TableCell,
++  TableHead,
++  TableHeader,
++  TableRow,
++} from "@/components/ui/table";
++import { Bill } from "@/lib/types";
++import { formatDate, formatNaira } from "@/lib/utils";
++
++export function BillStatusBadge({ published }: { published: boolean }) {
++  return (
++    <span
++      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
++        published ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
++      }`}
++    >
++      {published ? "Published" : "Draft"}
++    </span>
++  );
++}
++
++export function billPeriod(bill: Bill): string {
++  return [bill.term ? `${bill.term} term` : null, bill.session].filter(Boolean).join(" · ");
++}
++
++interface BillDetailDialogProps {
++  bill: Bill | null;
++  open: boolean;
++  onOpenChange: (open: boolean) => void;
++  /** Admin sees draft/published status; parents and teachers only ever see published bills. */
++  showStatus?: boolean;
++}
++
++export function BillDetailDialog({ bill, open, onOpenChange, showStatus }: BillDetailDialogProps) {
++  return (
++    <Dialog open={open} onOpenChange={onOpenChange}>
++      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
++        {bill && (
++          <>
++            <DialogHeader>
++              <div className="flex items-start justify-between gap-3 pr-6">
++                <DialogTitle className="text-xl">{bill.title}</DialogTitle>
++                {showStatus && <BillStatusBadge published={bill.published} />}
++              </div>
++              <DialogDescription>
++                {billPeriod(bill) || "School bill"}
++              </DialogDescription>
++            </DialogHeader>
++
++            <div className="space-y-5 text-sm">
++              <div className="space-y-2">
++                <div className="flex flex-wrap items-center gap-1.5">
++                  <span className="text-muted-foreground">For</span>
++                  {bill.classes.map((c) => (
++                    <span key={c} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
++                      {c}
++                    </span>
++                  ))}
++                </div>
++                {bill.wards && bill.wards.length > 0 && (
++                  <p className="text-muted-foreground">
++                    Applies to{" "}
++                    <span className="font-medium text-foreground">
++                      {bill.wards.map((w) => `${w.name} (${w.class})`).join(", ")}
++                    </span>
++                  </p>
++                )}
++              </div>
++
++              {bill.description && <p className="whitespace-pre-wrap">{bill.description}</p>}
++
++              <div className="rounded-lg border">
++                <Table>
++                  <TableHeader>
++                    <TableRow>
++                      <TableHead>Item</TableHead>
++                      <TableHead className="text-right">Amount</TableHead>
++                    </TableRow>
++                  </TableHeader>
++                  <TableBody>
++                    {bill.items.map((it, i) => (
++                      <TableRow key={`${it.name}-${i}`}>
++                        <TableCell>{it.name}</TableCell>
++                        <TableCell className="text-right tabular-nums">
++                          {formatNaira(it.amount)}
++                        </TableCell>
++                      </TableRow>
++                    ))}
++                    <TableRow className="bg-muted/40 hover:bg-muted/40">
++                      <TableCell className="font-semibold">Total</TableCell>
++                      <TableCell className="text-right font-semibold tabular-nums">
++                        {formatNaira(bill.totalAmount)}
++                      </TableCell>
++                    </TableRow>
++                  </TableBody>
++                </Table>
++              </div>
++
++              {bill.dueDate && (
++                <div className="flex justify-between">
++                  <span className="text-muted-foreground">Due date</span>
++                  <span className="font-medium">{formatDate(bill.dueDate)}</span>
++                </div>
++              )}
++
++              {bill.paymentInstructions && (
++                <div className="space-y-1">
++                  <p className="font-medium">How to pay</p>
++                  <p className="whitespace-pre-wrap rounded-lg bg-muted/50 p-3">
++                    {bill.paymentInstructions}
++                  </p>
++                </div>
++              )}
++
++              {bill.publishedAt && (
++                <p className="text-xs text-muted-foreground">
++                  Published {formatDate(bill.publishedAt)}
++                </p>
++              )}
++            </div>
++          </>
++        )}
++      </DialogContent>
++    </Dialog>
++  );
++}
+diff --git a/result-generation-system/src/components/layout/DashboardLayout.tsx b/result-generation-system/src/components/layout/DashboardLayout.tsx
+index dd2e7c3..54e211c 100644
+--- a/result-generation-system/src/components/layout/DashboardLayout.tsx
++++ b/result-generation-system/src/components/layout/DashboardLayout.tsx
+@@ -6,7 +6,7 @@ import { useAuthStore } from '@/lib/store/auth-store';
+ import { Button } from '@/components/ui/button';
+ import { authService } from '@/lib/services/auth';
+ import { Home, Users, GraduationCap, FileText, LogOut, Key,
+-  BookOpen, Calendar, UserCircle, Menu, X, ChevronRight, Settings, Building2, HardDrive, ShieldCheck,
++  BookOpen, Calendar, UserCircle, Menu, X, ChevronRight, Settings, Building2, HardDrive, ShieldCheck, Receipt,
+ } from 'lucide-react';
+ import Link from 'next/link';
+ import { toast } from 'sonner';
+@@ -82,6 +82,7 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
+           { icon: BookOpen,     label: 'Classes',       href: '/admin/classes' },
+           { icon: GraduationCap,label: 'Students',      href: '/admin/students' },
+           { icon: FileText,     label: 'Results',       href: '/admin/results' },
++          { icon: Receipt,      label: 'Bills',         href: '/admin/bills' },
+           { icon: Calendar,     label: 'Sessions',      href: '/admin/sessions' },
+           { icon: Settings,     label: 'School Settings',href: '/admin/settings' },
+         ];
+@@ -91,6 +92,7 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
+           { icon: GraduationCap, label: 'My Students',    href: '/teacher/students' },
+           { icon: FileText,      label: 'Create Results', href: '/teacher/results' },
+           { icon: BookOpen,      label: 'My Classes',     href: '/teacher/classes' },
++          { icon: Receipt,       label: 'Class Bills',    href: '/teacher/bills' },
+           { icon: UserCircle,    label: 'My Profile',     href: '/teacher/profile' },
+         ];
+       case 'parent':
+@@ -98,6 +100,7 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
+           { icon: Home,       label: 'Dashboard',   href: '/parent/dashboard' },
+           { icon: UserCircle, label: 'My Wards',    href: '/parent/wards' },
+           { icon: FileText,   label: 'View Results',href: '/parent/results' },
++          { icon: Receipt,    label: 'School Bills',href: '/parent/bills' },
+         ];
+       default:
+         return [];
+diff --git a/result-generation-system/src/lib/services/bills.ts b/result-generation-system/src/lib/services/bills.ts
+new file mode 100644
+index 0000000..3be57de
+--- /dev/null
++++ b/result-generation-system/src/lib/services/bills.ts
+@@ -0,0 +1,92 @@
++/**
++ * services/bills.ts
++ * Bills (school fees) — admins create/publish them per class; parents and
++ * teachers read the published ones that concern their wards / classes.
++ * The backend does all role + class scoping, so the same GET works for every role.
++ */
++
++import { api } from '../api';
++import { Bill, BillInput, BillItem, BillWard, Term } from '../types';
++
++interface BackendBill {
++  id: string;
++  title: string;
++  description?: string | null;
++  term?: Term | null;
++  session?: string | null;
++  items: BillItem[];
++  total_amount: number;
++  due_date?: string | null;
++  payment_instructions?: string | null;
++  published: boolean;
++  published_at?: string | null;
++  classes: string[];
++  wards?: BillWard[];
++  created_at: string;
++  updated_at?: string;
++}
++
++function mapBill(b: BackendBill): Bill {
++  return {
++    $id: b.id,
++    title: b.title,
++    description: b.description ?? undefined,
++    term: b.term ?? undefined,
++    session: b.session ?? undefined,
++    items: b.items ?? [],
++    totalAmount: Number(b.total_amount),
++    dueDate: b.due_date ?? undefined,
++    paymentInstructions: b.payment_instructions ?? undefined,
++    published: b.published,
++    publishedAt: b.published_at ?? undefined,
++    classes: b.classes ?? [],
++    wards: b.wards,
++    createdAt: b.created_at,
++    updatedAt: b.updated_at,
++  };
++}
++
++function toBody(data: Partial<BillInput>) {
++  const body: Record<string, unknown> = {};
++  if (data.title !== undefined) body.title = data.title;
++  if (data.description !== undefined) body.description = data.description;
++  if (data.term !== undefined) body.term = data.term || null;
++  if (data.session !== undefined) body.session = data.session;
++  if (data.items !== undefined) body.items = data.items;
++  if (data.dueDate !== undefined) body.dueDate = data.dueDate || null;
++  if (data.paymentInstructions !== undefined) body.paymentInstructions = data.paymentInstructions;
++  if (data.classIds !== undefined) body.classIds = data.classIds;
++  if (data.published !== undefined) body.published = data.published;
++  return body;
++}
++
++export const billsService = {
++  /** Admin: every bill (drafts included). Teacher/parent: published bills that concern them. */
++  async getBills(opts: { className?: string; published?: boolean } = {}): Promise<Bill[]> {
++    const qs = new URLSearchParams();
++    if (opts.className) qs.set('class', opts.className);
++    if (opts.published !== undefined) qs.set('published', String(opts.published));
++    const rows = await api.get<BackendBill[]>(`/bills${qs.toString() ? `?${qs}` : ''}`);
++    return rows.map(mapBill);
++  },
++
++  async getBill(billId: string): Promise<Bill> {
++    return mapBill(await api.get<BackendBill>(`/bills/${billId}`));
++  },
++
++  async createBill(data: BillInput): Promise<Bill> {
++    return mapBill(await api.post<BackendBill>('/bills', toBody(data)));
++  },
++
++  async updateBill(billId: string, data: Partial<BillInput>): Promise<Bill> {
++    return mapBill(await api.patch<BackendBill>(`/bills/${billId}`, toBody(data)));
++  },
++
++  async setPublished(billId: string, published: boolean): Promise<Bill> {
++    return mapBill(await api.patch<BackendBill>(`/bills/${billId}`, { published }));
++  },
++
++  async deleteBill(billId: string): Promise<void> {
++    await api.del(`/bills/${billId}`);
++  },
++};
+diff --git a/result-generation-system/src/lib/types/index.ts b/result-generation-system/src/lib/types/index.ts
+index edaaedb..dc30730 100644
+--- a/result-generation-system/src/lib/types/index.ts
++++ b/result-generation-system/src/lib/types/index.ts
+@@ -604,4 +604,55 @@ export const buildDefaultRatings = (
+   labels.reduce((acc, label) => {
+     acc[label] = defaultValue;
+     return acc;
+-  }, {} as Record<string, number>);
+\ No newline at end of file
++  }, {} as Record<string, number>);
++
++// ---------------------------------------------------------------------------
++// Bills — admin-created school fees, targeted at one or more classes.
++// Parents see published bills for their wards' classes; teachers see
++// published bills for the classes assigned to them.
++// ---------------------------------------------------------------------------
++
++export interface BillItem {
++  name: string;
++  amount: number;
++}
++
++export interface BillWard {
++  id: string;
++  name: string;
++  class: string;
++}
++
++export interface Bill {
++  $id: string;
++  title: string;
++  description?: string;
++  term?: Term;
++  session?: string;
++  items: BillItem[];
++  totalAmount: number;
++  /** YYYY-MM-DD */
++  dueDate?: string;
++  paymentInstructions?: string;
++  published: boolean;
++  publishedAt?: string;
++  /** Class names. For teachers/parents, only the classes relevant to them. */
++  classes: string[];
++  /** Parents only: which of their wards this bill applies to. */
++  wards?: BillWard[];
++  createdAt: string;
++  updatedAt?: string;
++}
++
++export interface BillInput {
++  title: string;
++  description?: string;
++  term?: Term | '';
++  session?: string;
++  items: BillItem[];
++  dueDate?: string;
++  paymentInstructions?: string;
++  /** Class ids (Class.$id) the bill is for. */
++  classIds: string[];
++  published?: boolean;
++}
+diff --git a/result-generation-system/src/lib/utils.ts b/result-generation-system/src/lib/utils.ts
+index 012b7d0..0f2b276 100644
+--- a/result-generation-system/src/lib/utils.ts
++++ b/result-generation-system/src/lib/utils.ts
+@@ -20,4 +20,8 @@ export function getOrdinalSuffix(n: number): string {
+   const s = ['th', 'st', 'nd', 'rd'];
+   const v = n % 100;
+   return n + (s[(v - 20) % 10] || s[v] || s[0]);
+-}
+\ No newline at end of file
++}
++/** ₦150,000 / ₦12,500.50 — no trailing .00 for whole amounts. */
++export function formatNaira(amount: number): string {
++  return `₦${Number(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
++}
+-- 
+2.43.0
+
