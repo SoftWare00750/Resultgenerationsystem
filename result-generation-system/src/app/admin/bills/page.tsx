@@ -120,20 +120,23 @@ export default function AdminBillsPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    try {
-      const [billsData, classesData, session] = await Promise.all([
-        billsService.getBills(),
-        classesService.getAllClasses(),
-        sessionsService.getActiveSession().catch(() => null),
-      ]);
-      setBills(billsData);
-      setClasses(classesData);
-      setActiveSession(session?.year ?? "");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to load bills");
-    } finally {
-      setLoading(false);
-    }
+    // Load independently: a failed bills request must not hide the classes,
+    // otherwise "Create Bill" is disabled for no visible reason.
+    await Promise.all([
+      billsService
+        .getBills()
+        .then(setBills)
+        .catch((err: any) => toast.error(err?.message || "Failed to load bills")),
+      classesService
+        .getAllClasses()
+        .then(setClasses)
+        .catch((err: any) => toast.error(err?.message || "Failed to load classes")),
+      sessionsService
+        .getActiveSession()
+        .then((session) => setActiveSession(session?.year ?? ""))
+        .catch(() => {}),
+    ]);
+    setLoading(false);
   };
 
   useEffect(() => {
