@@ -3,6 +3,23 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authService } from "@/lib/services/auth";
 
+// ── Mobile app download links ───────────────────────────────────────────────
+// Android: the APK lives in /public so Next.js serves it from the site root.
+// Served by src/app/download/android/route.ts, which reads "RGS 1.01.apk" from public/ (or the project root).
+const ANDROID_APK_URL = "/download/android";
+// iOS: paste the App Store link here once the app is live,
+// e.g. "https://apps.apple.com/app/idXXXXXXXXXX". While empty, the iOS
+// button is shown as "Coming soon" and is not clickable.
+const IOS_APP_STORE_URL = "";
+
+const IOS_BTN = IOS_APP_STORE_URL
+  ? `<a href="${IOS_APP_STORE_URL}" target="_blank" rel="noopener noreferrer" class="app-btn" id="iosDownloadBtn" aria-label="Download on the App Store">`
+  : `<a class="app-btn app-btn--disabled" id="iosDownloadBtn" role="link" aria-disabled="true" title="iOS app coming soon to the App Store">`;
+const IOS_SUB = IOS_APP_STORE_URL ? "Download on the" : "Coming soon on the";
+
+const APP_ICON_ANDROID = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.523 15.341a1.04 1.04 0 1 1 0-2.08 1.04 1.04 0 0 1 0 2.08m-11.046 0a1.04 1.04 0 1 1 0-2.08 1.04 1.04 0 0 1 0 2.08m11.4-6.02 1.997-3.46a.416.416 0 0 0-.72-.416l-2.022 3.5a12.43 12.43 0 0 0-5.132-1.087c-1.84 0-3.58.39-5.132 1.087l-2.022-3.5a.416.416 0 0 0-.72.416l1.997 3.46C2.74 11.21.34 14.37 0 18.06h24c-.34-3.69-2.74-6.85-6.123-8.74"/></svg>`;
+const APP_ICON_IOS = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.46 2.22-1.2 3.01-.8.86-2.1 1.52-3.16 1.43-.13-1.1.42-2.25 1.16-3.01.82-.86 2.2-1.5 3.2-1.43M20.5 17.1c-.55 1.27-.82 1.84-1.52 2.96-.99 1.57-2.38 3.52-4.1 3.54-1.53.02-1.93-1-4.01-.99-2.08.01-2.52 1.01-4.05.99-1.72-.02-3.04-1.78-4.03-3.35C-.04 16.9-.33 11.8 1.37 9.2c1.2-1.84 3.1-2.92 4.88-2.92 1.81 0 2.95 1 4.45 1 1.45 0 2.34-1 4.44-1 1.58 0 3.26.86 4.46 2.35-3.92 2.15-3.28 7.76.9 8.47"/></svg>`;
+
 // Landing page markup, styles, and interactive behaviour are ported directly
 // from the supplied static index.html (nav, hero, benefits, testimonials,
 // partners, footer, WhatsApp float, and their original vanilla-JS behaviour).
@@ -227,6 +244,30 @@ const LANDING_STYLE = `
   .card p { font-size: .93rem; color: var(--text-muted); line-height: 1.65; }
   .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 22px; }
+
+  /* ===== APP DOWNLOAD BUTTONS ===== */
+  .hero-btns { margin-bottom: 20px !important; }
+  .app-download { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 56px; }
+  .app-download-label { font-size: .85rem; color: var(--text-muted); letter-spacing: .04em; }
+  .app-download-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .app-btn {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: #101010; color: #fff; border: 1.5px solid #101010;
+    padding: 9px 22px 9px 18px; border-radius: 12px; cursor: pointer;
+    transition: transform .2s, box-shadow .2s, background .2s;
+    text-align: left; min-width: 176px;
+  }
+  .app-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15,23,42,.25); background: #000; }
+  .app-btn svg { width: 28px; height: 28px; flex-shrink: 0; }
+  .app-btn-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .app-btn-text small { font-size: .68rem; font-weight: 600; opacity: .8; letter-spacing: .02em; }
+  .app-btn-text strong { font-size: 1.1rem; font-weight: 800; }
+  .app-btn--disabled { opacity: .65; cursor: not-allowed; }
+  .app-btn--disabled:hover { transform: none; box-shadow: none; background: #101010; }
+  #join .app-download { align-items: flex-start; margin: 18px 0 0; }
+  #join .app-download-btns { justify-content: flex-start; }
+  @media (max-width: 900px) { #join .app-download { align-items: center; } #join .app-download-btns { justify-content: center; } }
+  @media (max-width: 480px) { .app-download { width: 100%; } .app-btn { width: 100%; justify-content: center; } }
 
   /* ===== RGS2 – TRUST LOGOS ===== */
   #trust { background: var(--bg-soft); padding: 48px 48px; }
@@ -1594,6 +1635,72 @@ address {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
+}
+
+/* ===== MOBILE NAV FIX (hamburger dropdown + Login / Get Started) =====
+   Placed last on purpose: the merged style.css block above re-declares
+   .nav-links (gap, colour) AFTER the mobile rules, and ".nav-links a"
+   was overriding the button styles (white-on-black text turned dark,
+   padding collapsed, buttons shrank). These selectors are more specific. */
+@media (max-width: 900px) {
+  nav .nav-links {
+    position: absolute; top: 100%; left: 0; right: 0;
+    transform: translateY(-8px);
+    display: flex; flex-direction: column; align-items: stretch;
+    gap: 0; font-size: 1rem;
+    padding: 8px 20px 20px;
+    background: #fff; border-bottom: 1px solid var(--border);
+    box-shadow: 0 12px 24px rgba(15,23,42,.12);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    max-height: calc(100vh - 68px);
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  nav .nav-links.mobile-open {
+    transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+  }
+  nav .nav-links > a,
+  nav .nav-links .nav-item > a {
+    display: block; padding: 14px 4px;
+    border-bottom: 1px solid var(--bg-soft);
+    color: var(--text-main);
+  }
+  nav .nav-links .dropdown-menu a { padding: 10px 4px; border-bottom: none; }
+
+  /* Login / Get Started block inside the dropdown */
+  nav .nav-links .nav-cta {
+    display: flex !important; flex-direction: column; align-items: stretch;
+    gap: 12px; width: 100%;
+    margin-top: 12px; padding: 16px 0 0;
+    border-top: 1px solid var(--bg-soft);
+  }
+  nav .nav-links .nav-cta a {
+    display: block; width: 100%; box-sizing: border-box;
+    padding: 14px 20px; border-radius: 999px;
+    font-size: 1rem; font-weight: 700; line-height: 1.2; text-align: center;
+  }
+  nav .nav-links .nav-cta a.btn-outline {
+    background: #fff; color: #0c0c0c; border: 2px solid #0c0c0c;
+  }
+  nav .nav-links .nav-cta a.btn-solid {
+    background: #0c0c0c; color: #fff; border: 2px solid #0c0c0c;
+  }
+  nav .nav-links .nav-cta a.btn-outline:hover { background: #0c0c0c; color: #fff; }
+  nav .nav-links .nav-cta a.btn-solid:hover { background: #000; color: #fff; }
+}
+
+@media (max-width: 480px) {
+  nav .nav-links { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); }
+}
+
+/* Phones in landscape: short viewport, so tighten spacing and put the two
+   buttons side by side so everything fits without a long scroll. */
+@media (max-width: 900px) and (max-height: 500px) {
+  nav .nav-links { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); padding: 4px 24px 12px; }
+  nav .nav-links > a,
+  nav .nav-links .nav-item > a { padding: 10px 4px; }
+  nav .nav-links .nav-cta { flex-direction: row; gap: 12px; padding-top: 12px; margin-top: 8px; }
+  nav .nav-links .nav-cta a { padding: 11px 16px; }
 }`;
 const LANDING_BODY = `
 
@@ -1648,6 +1755,20 @@ const LANDING_BODY = `
   <div class="hero-btns fade-up delay-2">
     <a href="/auth/login" class="hero-btn-primary">Get Started for Free</a>
     <a href="/guide" class="hero-btn-secondary">See How It Works</a>
+  </div>
+
+  <div class="app-download">
+    <span class="app-download-label">Get the RGS mobile app</span>
+    <div class="app-download-btns">
+      <a href="${ANDROID_APK_URL}" download="RGS-1.01.apk" class="app-btn" id="androidDownloadBtn" aria-label="Download the RGS Android app (APK)">
+        ${APP_ICON_ANDROID}
+        <span class="app-btn-text"><small>Download for</small><strong>Android</strong></span>
+      </a>
+      ${IOS_BTN}
+        ${APP_ICON_IOS}
+        <span class="app-btn-text"><small>${IOS_SUB}</small><strong>App Store</strong></span>
+      </a>
+    </div>
   </div>
   <div class="hero-badge">⚡ 10× Faster Results</div>
   <div class="hero-mockup fade-up delay-3">
@@ -2061,6 +2182,20 @@ const LANDING_BODY = `
       <h2>Join the Schools Getting Results Right</h2>
       <p>With tools designed to make every part of result generation faster and more accurate, and a support team always ready to help — we invite your school to get started for free today.</p>
       <a href="/auth/login" class="btn-solid" style="display:inline-block;font-size:1rem;padding:14px 32px;">Get Started for Free</a>
+
+  <div class="app-download">
+    <span class="app-download-label">Or get the mobile app</span>
+    <div class="app-download-btns">
+      <a href="${ANDROID_APK_URL}" download="RGS-1.01.apk" class="app-btn" id="androidDownloadBtn" aria-label="Download the RGS Android app (APK)">
+        ${APP_ICON_ANDROID}
+        <span class="app-btn-text"><small>Download for</small><strong>Android</strong></span>
+      </a>
+      ${IOS_BTN}
+        ${APP_ICON_IOS}
+        <span class="app-btn-text"><small>${IOS_SUB}</small><strong>App Store</strong></span>
+      </a>
+    </div>
+  </div>
     </div>
     <div class="join-visual">🎉</div>
   </div>
@@ -2117,7 +2252,7 @@ const LANDING_BODY = `
     </div>
   </div>
   <div class="footer-bottom">
-    <span>© 2025 Result Generation System — TD Soft. All rights reserved.</span>
+    <span>© 2026 Result Generation System — TD Soft. All rights reserved.</span>
     <div class="footer-social">
       <a href="#" class="social-icon social-facebook" aria-label="Facebook" title="Facebook">
         <svg viewBox="0 0 320 512" xmlns="http://www.w3.org/2000/svg"><path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></svg>
