@@ -5,7 +5,7 @@ import { authService } from "@/lib/services/auth";
 
 // ── Mobile app download links ───────────────────────────────────────────────
 // Android: the APK lives in /public so Next.js serves it from the site root.
-// Served by src/app/download/android/route.ts, which reads "RGS 1.01.apk" from public/ (or the project root).
+// Served by src/app/download/android/route.ts, which reads "RGS 1.02.apk" from public/ (or the project root).
 const ANDROID_APK_URL = "/download/android";
 // iOS: paste the App Store link here once the app is live,
 // e.g. "https://apps.apple.com/app/idXXXXXXXXXX". While empty, the iOS

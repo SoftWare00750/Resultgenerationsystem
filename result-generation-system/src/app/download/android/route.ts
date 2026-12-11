@@ -7,8 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // The APK can live in either place (checked in this order):
-//   <project>/public/RGS 1.01.apk   (recommended)
-//   <project>/RGS 1.01.apk          (web application root)
+//   <project>/public/RGS 1.02.apk   (recommended)
+//   <project>/RGS 1.02.apk          (web application root)
 const APK_NAME = "RGS 1.02.apk";
 const CANDIDATES = [
   path.join(process.cwd(), "public", APK_NAME),
