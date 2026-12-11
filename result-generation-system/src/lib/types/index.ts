@@ -605,3 +605,54 @@ export const buildDefaultRatings = (
     acc[label] = defaultValue;
     return acc;
   }, {} as Record<string, number>);
+
+// ---------------------------------------------------------------------------
+// Bills — admin-created school fees, targeted at one or more classes.
+// Parents see published bills for their wards' classes; teachers see
+// published bills for the classes assigned to them.
+// ---------------------------------------------------------------------------
+
+export interface BillItem {
+  name: string;
+  amount: number;
+}
+
+export interface BillWard {
+  id: string;
+  name: string;
+  class: string;
+}
+
+export interface Bill {
+  $id: string;
+  title: string;
+  description?: string;
+  term?: Term;
+  session?: string;
+  items: BillItem[];
+  totalAmount: number;
+  /** YYYY-MM-DD */
+  dueDate?: string;
+  paymentInstructions?: string;
+  published: boolean;
+  publishedAt?: string;
+  /** Class names. For teachers/parents, only the classes relevant to them. */
+  classes: string[];
+  /** Parents only: which of their wards this bill applies to. */
+  wards?: BillWard[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface BillInput {
+  title: string;
+  description?: string;
+  term?: Term | '';
+  session?: string;
+  items: BillItem[];
+  dueDate?: string;
+  paymentInstructions?: string;
+  /** Class ids (Class.$id) the bill is for. */
+  classIds: string[];
+  published?: boolean;
+}

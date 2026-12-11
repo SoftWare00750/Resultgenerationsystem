@@ -21,3 +21,7 @@ export function getOrdinalSuffix(n: number): string {
   const v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
+/** ₦150,000 / ₦12,500.50 — no trailing .00 for whole amounts. */
+export function formatNaira(amount: number): string {
+  return `₦${Number(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}

@@ -6,7 +6,7 @@ import { useAuthStore } from '@/lib/store/auth-store';
 import { Button } from '@/components/ui/button';
 import { authService } from '@/lib/services/auth';
 import { Home, Users, GraduationCap, FileText, LogOut, Key,
-  BookOpen, Calendar, UserCircle, Menu, X, ChevronRight, Settings, Building2, HardDrive, ShieldCheck,
+  BookOpen, Calendar, UserCircle, Menu, X, ChevronRight, Settings, Building2, HardDrive, ShieldCheck, Receipt,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -82,6 +82,7 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
           { icon: BookOpen,     label: 'Classes',       href: '/admin/classes' },
           { icon: GraduationCap,label: 'Students',      href: '/admin/students' },
           { icon: FileText,     label: 'Results',       href: '/admin/results' },
+          { icon: Receipt,      label: 'Bills',         href: '/admin/bills' },
           { icon: Calendar,     label: 'Sessions',      href: '/admin/sessions' },
           { icon: Settings,     label: 'School Settings',href: '/admin/settings' },
         ];
@@ -91,6 +92,7 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
           { icon: GraduationCap, label: 'My Students',    href: '/teacher/students' },
           { icon: FileText,      label: 'Create Results', href: '/teacher/results' },
           { icon: BookOpen,      label: 'My Classes',     href: '/teacher/classes' },
+          { icon: Receipt,       label: 'Class Bills',    href: '/teacher/bills' },
           { icon: UserCircle,    label: 'My Profile',     href: '/teacher/profile' },
         ];
       case 'parent':
@@ -98,6 +100,7 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
           { icon: Home,       label: 'Dashboard',   href: '/parent/dashboard' },
           { icon: UserCircle, label: 'My Wards',    href: '/parent/wards' },
           { icon: FileText,   label: 'View Results',href: '/parent/results' },
+          { icon: Receipt,    label: 'School Bills',href: '/parent/bills' },
         ];
       default:
         return [];
