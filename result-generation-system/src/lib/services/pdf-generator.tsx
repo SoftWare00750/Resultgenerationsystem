@@ -33,8 +33,10 @@ import {
   WAEC_GRADING_SCALE,
   MIDTERM_GRADING_SCALE,
 } from "@/lib/types";
-import { getSchoolInfo, getSignatures, getStore, KEYS } from "@/lib/storage";
+import { getSchoolInfo, getSignatures } from "@/lib/storage";
 import { schoolService } from "./school";
+import { studentsService } from "./students";
+import { api } from "../api";
 
 // ─── tiny helpers ─────────────────────────────────────────────────────────────
 
@@ -117,50 +119,90 @@ async function resolveSchoolInfo(): Promise<void> {
   activeSchool = info;
 }
 
-// ─── Resolve student photo from local storage ─────────────────────────────────
+// ─── Student photo + signatories (loaded from the backend) ───────────────────
+// Photos and signatures live in Postgres (students.photo_url / users.signature_url).
+// They used to be read from this browser's localStorage, which is empty on any
+// device/browser that didn't upload them and never held the principal at all.
 
-function getStudentPhoto(admissionNumber: string): string | null {
+interface Signatory { id: string; name?: string; role?: string; signature?: string | null }
+
+let activePhoto: string | null = null;
+let activeSignatories: Signatory[] = [];
+
+/** Turn a stored image (data URL or http(s) URL) into a data URL jsPDF can embed. */
+async function toDataUrl(src?: string | null): Promise<string | null> {
+  if (!src) return null;
+  if (src.startsWith("data:")) return src;
+  if (/^https?:/i.test(src)) return urlToDataUrl(src);
+  return null;
+}
+
+async function resolveStudentPhoto(result: Result): Promise<void> {
+  activePhoto = null;
+  let photo: string | null = null;
   try {
-    const backup = JSON.parse(localStorage.getItem("system_students_backup") || "[]");
-    const match = backup.find((s: any) => s.admissionNumber === admissionNumber && s.photo);
-    if (match?.photo) return match.photo;
-    const students = getStore<any>(KEYS.students);
-    const s2 = students.find((s: any) => s.admissionNumber === admissionNumber && s.photo);
-    return s2?.photo || null;
-  } catch {
-    return null;
+    const all: any[] = await studentsService.getAllStudents();
+    const match = all.find(
+      (st) => (result.studentId && st.$id === result.studentId) || st.admissionNumber === result.admissionNumber
+    );
+    photo = match?.photo || null;
+  } catch { /* offline – fall through to the local cache */ }
+  if (!photo) {
+    try {
+      const backup = JSON.parse(localStorage.getItem("system_students_backup") || "[]");
+      photo = backup.find((st: any) => st.admissionNumber === result.admissionNumber && st.photo)?.photo || null;
+    } catch { /* ignore */ }
   }
+  activePhoto = await toDataUrl(photo);
+}
+
+async function resolveSignatories(): Promise<void> {
+  const local = getSignatures();
+  let rows: any[] = [];
+  try {
+    rows = await api.get<any[]>("/school/signatories");
+  } catch { /* offline – use whatever is cached */ }
+
+  const list: Signatory[] = await Promise.all(
+    rows.map(async (u) => ({
+      id: u.id,
+      name: u.name,
+      role: u.role,
+      signature: (await toDataUrl(u.signature_url)) || local[u.id] || null,
+    }))
+  );
+  // Make sure locally cached signatures for users the API didn't return still work
+  Object.keys(local).forEach((id) => {
+    if (!list.some((u) => u.id === id)) list.push({ id, signature: local[id] });
+  });
+  activeSignatories = list;
+}
+
+function getStudentPhoto(_admissionNumber?: string): string | null {
+  return activePhoto;
 }
 
 function getTeacherSignature(createdBy: string): string | null {
-  return getSignatures()[createdBy] || null;
+  return activeSignatories.find((u) => u.id === createdBy)?.signature || getSignatures()[createdBy] || null;
 }
 
 function getTeacherName(createdBy: string): string | undefined {
-  try {
-    const users = getStore<any>(KEYS.users);
-    const u = users.find((u: any) => u.$id === createdBy);
-    return u?.name;
-  } catch {
-    return undefined;
-  }
+  return activeSignatories.find((u) => u.id === createdBy)?.name;
+}
+
+// The principal is the school's admin who has actually uploaded a signature
+// (a school can have more than one admin account).
+function getPrincipal(): Signatory | undefined {
+  const admins = activeSignatories.filter((u) => u.role === "admin");
+  return admins.find((a) => a.signature) || admins[0];
 }
 
 function getPrincipalSignature(): string | null {
-  const sigs = getSignatures();
-  const users = getStore<any>(KEYS.users);
-  const admin = users.find((u: any) => u.role === "admin");
-  if (admin) return sigs[admin.$id] || null;
-  return sigs["admin-001"] || null;
+  return getPrincipal()?.signature || null;
 }
 
 function getPrincipalName(): string | undefined {
-  try {
-    const users = getStore<any>(KEYS.users);
-    return users.find((u: any) => u.role === "admin")?.name;
-  } catch {
-    return undefined;
-  }
+  return getPrincipal()?.name;
 }
 
 function safeAddImage(doc: any, dataUrl: string, x: number, y: number, w: number, h: number): boolean {
@@ -1202,7 +1244,7 @@ export async function generateResultPDF(result: Result): Promise<Blob> {
   const jsPDFModule = await import("jspdf");
   const JsPDF = (jsPDFModule as any).default ?? (jsPDFModule as any).jsPDF ?? jsPDFModule;
 
-  await resolveSchoolInfo();
+  await Promise.all([resolveSchoolInfo(), resolveStudentPhoto(result), resolveSignatories()]);
 
   const style = getReportStyle(result.class, result.resultType);
   const renderer = RENDERERS[style] || renderStandard;

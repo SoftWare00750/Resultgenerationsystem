@@ -8,13 +8,14 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SignatureUpload } from "@/components/shared/SignatureUpload";
 import { schoolService } from "@/lib/services/school";
+import { authService } from "@/lib/services/auth";
 import { setSignature, getSignature, setSchoolInfo } from "@/lib/storage";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { toast } from "sonner";
 import { Building2, Save, Upload, X } from "lucide-react";
 
 export default function SchoolSettingsPage() {
-  const { user } = useAuthStore();
+  const { user, setUser } = useAuthStore();
   const logoRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
@@ -44,7 +45,8 @@ export default function SchoolSettingsPage() {
         // fallback to local
       }
       if (user) {
-        const sig = getSignature(user.$id);
+        // The backend copy is the source of truth; the local cache is only a fallback.
+        const sig = user.signatureUrl || getSignature(user.$id);
         if (sig) setForm((f) => ({ ...f, principalSig: sig }));
       }
       setLoading(false);
@@ -100,8 +102,14 @@ export default function SchoolSettingsPage() {
         logo: form.logo || undefined,
       });
 
+      // Persist the principal's signature to the backend (users.signature_url) so
+      // teachers and parents on other devices also see it on the stamp.
       if (user && form.principalSig) {
         setSignature(user.$id, form.principalSig);
+        if (form.principalSig !== user.signatureUrl) {
+          const updated = await authService.updateUser(user.$id, { signatureDataUrl: form.principalSig });
+          setUser({ ...user, ...updated });
+        }
       }
 
       toast.success("School settings saved — all new PDFs will use these details");
