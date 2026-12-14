@@ -20,6 +20,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        {/* Google AdSense — loaded on every page via the root layout */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6546274917472187"
+          crossOrigin="anonymous"
+        ></script>
+      </head>
       <body className={inter.variable}>
         {children}
         <Toaster />
