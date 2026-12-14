@@ -1,0 +1,165 @@
+diff --git a/result-generation-system/src/app/admin/results/page.tsx b/result-generation-system/src/app/admin/results/page.tsx
+index 852fdf5..c68b7b9 100644
+--- a/result-generation-system/src/app/admin/results/page.tsx
++++ b/result-generation-system/src/app/admin/results/page.tsx
+@@ -25,11 +25,19 @@ import {
+   SelectTrigger,
+   SelectValue,
+ } from "@/components/ui/select";
++import {
++  Dialog,
++  DialogContent,
++  DialogDescription,
++  DialogFooter,
++  DialogHeader,
++  DialogTitle,
++} from "@/components/ui/dialog";
+ import { resultsService } from "@/lib/services/results";
+ import { hydrateResultForPdf } from "@/lib/services/result-stats";
+ import { downloadResultPDF } from "@/lib/services/pdf-generator";
+ import { toast } from "sonner";
+-import { RefreshCw, FileText, Download } from "lucide-react";
++import { RefreshCw, FileText, Download, MessageSquare } from "lucide-react";
+ import { Result } from "@/lib/types";
+ import { formatDate, getOrdinalSuffix } from "@/lib/utils";
+ import { EmptyState } from "@/components/shared/EmptyState";
+@@ -41,6 +49,9 @@ export default function AdminResultsPage() {
+   const [filterClass, setFilterClass] = useState("all");
+   const [filterTerm, setFilterTerm] = useState("all");
+   const [downloading, setDownloading] = useState<string | null>(null);
++  const [commentFor, setCommentFor] = useState<Result | null>(null);
++  const [commentText, setCommentText] = useState("");
++  const [savingComment, setSavingComment] = useState(false);
+ 
+   const fetchResults = async () => {
+     setLoading(true);
+@@ -80,6 +91,32 @@ export default function AdminResultsPage() {
+     }
+   };
+ 
++  const openComment = (result: Result) => {
++    setCommentFor(result);
++    setCommentText(result.principalComment || "");
++  };
++
++  const saveComment = async () => {
++    if (!commentFor) return;
++    setSavingComment(true);
++    try {
++      const updated = await resultsService.updateResult(commentFor.$id, {
++        principalComment: commentText.trim(),
++      });
++      setResults((prev) =>
++        prev.map((r) =>
++          r.$id === commentFor.$id ? { ...r, principalComment: updated.principalComment ?? commentText.trim() } : r
++        )
++      );
++      toast.success("Head teacher's comment saved");
++      setCommentFor(null);
++    } catch (e: any) {
++      toast.error(e?.message || "Failed to save comment");
++    } finally {
++      setSavingComment(false);
++    }
++  };
++
+   const uniqueClasses = [...new Set(results.map((r) => r.class))];
+ 
+   return (
+@@ -191,7 +228,17 @@ export default function AdminResultsPage() {
+                         <TableCell className="text-xs text-muted-foreground">
+                           {formatDate(result.createdAt, "PP")}
+                         </TableCell>
+-                        <TableCell className="text-right">
++                        <TableCell className="text-right whitespace-nowrap">
++                          <Button
++                            variant="ghost"
++                            size="icon"
++                            onClick={() => openComment(result)}
++                            title={result.principalComment ? "Edit head teacher's comment" : "Add head teacher's comment"}
++                          >
++                            <MessageSquare
++                              className={`h-4 w-4 ${result.principalComment ? "text-primary" : ""}`}
++                            />
++                          </Button>
+                           <Button
+                             variant="ghost"
+                             size="icon"
+@@ -215,6 +262,43 @@ export default function AdminResultsPage() {
+           </CardContent>
+         </Card>
+       </div>
++      <Dialog open={!!commentFor} onOpenChange={(o) => { if (!o && !savingComment) setCommentFor(null); }}>
++        <DialogContent className="sm:max-w-lg">
++          <DialogHeader>
++            <DialogTitle>Head Teacher&apos;s Comment</DialogTitle>
++            <DialogDescription>
++              {commentFor
++                ? `${commentFor.studentName} · ${commentFor.class} · ${commentFor.term} Term · ${commentFor.resultType}`
++                : ""}
++            </DialogDescription>
++          </DialogHeader>
++
++          {commentFor?.teacherComment && (
++            <div className="rounded-md border bg-muted/40 p-3 text-sm">
++              <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Class teacher&apos;s comment</p>
++              <p>{commentFor.teacherComment}</p>
++            </div>
++          )}
++
++          <textarea
++            rows={5}
++            autoFocus
++            placeholder="Write the head teacher's / principal's remark…"
++            className="flex min-h-[110px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
++            value={commentText}
++            onChange={(e) => setCommentText(e.target.value)}
++          />
++
++          <DialogFooter className="gap-2">
++            <Button variant="outline" onClick={() => setCommentFor(null)} disabled={savingComment}>
++              Cancel
++            </Button>
++            <Button onClick={saveComment} disabled={savingComment}>
++              {savingComment ? "Saving…" : "Save Comment"}
++            </Button>
++          </DialogFooter>
++        </DialogContent>
++      </Dialog>
+     </DashboardLayout>
+   );
+ }
+\ No newline at end of file
+diff --git a/result-generation-system/src/app/teacher/results/page.tsx b/result-generation-system/src/app/teacher/results/page.tsx
+index 29a19cf..c936699 100644
+--- a/result-generation-system/src/app/teacher/results/page.tsx
++++ b/result-generation-system/src/app/teacher/results/page.tsx
+@@ -462,7 +462,6 @@ export default function TeacherResultsPage() {
+         averageScore:    calculatedAvgScore,
+         overallGrade,
+         teacherComment:  formData.teacherComment,
+-        principalComment: formData.principalComment,
+         published:       false,
+         createdBy:       user.$id,
+         attendance,
+@@ -1050,14 +1049,12 @@ export default function TeacherResultsPage() {
+                       />
+                     </div>
+                     <div className="space-y-2">
+-                      <Label>Principal's Comment (Optional)</Label>
+-                      <textarea
+-                        rows={4}
+-                        placeholder="Enter principal's comment…"
+-                        className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+-                        value={formData.principalComment}
+-                        onChange={e => setFormData(f => ({ ...f, principalComment: e.target.value }))}
+-                      />
++                      <Label>Head Teacher&apos;s / Principal&apos;s Comment</Label>
++                      <div className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
++                        {formData.principalComment
++                          ? formData.principalComment
++                          : "To be added by the head teacher / administrator after you save this result."}
++                      </div>
+                     </div>
+ 
+                     <DialogFooter className="gap-2 pt-4">

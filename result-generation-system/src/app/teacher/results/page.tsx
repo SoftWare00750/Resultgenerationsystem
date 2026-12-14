@@ -462,7 +462,6 @@ export default function TeacherResultsPage() {
         averageScore:    calculatedAvgScore,
         overallGrade,
         teacherComment:  formData.teacherComment,
-        principalComment: formData.principalComment,
         published:       false,
         createdBy:       user.$id,
         attendance,
@@ -1050,14 +1049,12 @@ export default function TeacherResultsPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Principal's Comment (Optional)</Label>
-                      <textarea
-                        rows={4}
-                        placeholder="Enter principal's comment…"
-                        className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        value={formData.principalComment}
-                        onChange={e => setFormData(f => ({ ...f, principalComment: e.target.value }))}
-                      />
+                      <Label>Head Teacher&apos;s / Principal&apos;s Comment</Label>
+                      <div className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                        {formData.principalComment
+                          ? formData.principalComment
+                          : "To be added by the head teacher / administrator after you save this result."}
+                      </div>
                     </div>
 
                     <DialogFooter className="gap-2 pt-4">
