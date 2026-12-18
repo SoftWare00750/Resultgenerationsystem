@@ -1,0 +1,234 @@
+diff --git a/result-generation-system/src/app/teacher/results/page.tsx b/result-generation-system/src/app/teacher/results/page.tsx
+index c936699..51e7bfb 100644
+--- a/result-generation-system/src/app/teacher/results/page.tsx
++++ b/result-generation-system/src/app/teacher/results/page.tsx
+@@ -35,7 +35,7 @@ import { useAuthStore } from "@/lib/store/auth-store";
+ import { toast } from "sonner";
+ import {
+   Plus, RefreshCw, Globe, EyeOff,
+-  Trash2, FileText, X, Download,
++  Trash2, FileText, X, Download, Pencil,
+ } from "lucide-react";
+ import {
+   Student, Result, Term, ResultType, Session,
+@@ -264,6 +264,8 @@ export default function TeacherResultsPage() {
+   const [dialogOpen, setDialogOpen] = useState(false);
+   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
++  // When set, the dialog edits this existing result instead of creating a new one.
++  const [editingResult, setEditingResult] = useState<Result | null>(null);
+   const [activeTab, setActiveTab] = useState("student");
+   const [newSubjectName, setNewSubjectName] = useState("");
+ 
+@@ -296,6 +298,10 @@ export default function TeacherResultsPage() {
+   // fields/tabs are shown below (see getReportStyle in lib/types).
+   const reportStyle: ReportStyle = getReportStyle(selectedStudent?.class || '', formData.resultType);
+   const isMidterm = formData.resultType === 'Midterm';
++  // Nursery/Primary record a CAT as ONE test out of 40 (stored in cat1Total)
++  // instead of Notes (5) + Assignment (5) + Test (10).
++  const isDirectCAT = (reportStyle === 'nursery' || reportStyle === 'primary')
++    && (formData.resultType === 'CAT1' || formData.resultType === 'CAT2');
+ 
+   const LOCAL_STUDENTS_KEY = "system_students_backup";
+   const LOCAL_CLASSES_KEY  = "system_classes_subjects_backup";
+@@ -398,11 +404,20 @@ export default function TeacherResultsPage() {
+       s.remark = gradeInfo.remark;
+     } else {
+       // CAT1 or CAT2
+-      const total = Math.min(20, s.notes + s.assignment + s.test);
+-      s.score = total;
+-      const gradeInfo = resultsService.calculateCATGrade(total);
+-      s.grade = gradeInfo.grade;
+-      s.remark = gradeInfo.remark;
++      if (isDirectCAT) {
++        // Nursery/Primary: one test out of 40, graded as a percentage.
++        const total = Math.min(40, s.cat1Total);
++        s.score = total;
++        const gradeInfo = resultsService.calculateGrade((total / 40) * 100);
++        s.grade = gradeInfo.grade;
++        s.remark = gradeInfo.remark;
++      } else {
++        const total = Math.min(20, s.notes + s.assignment + s.test);
++        s.score = total;
++        const gradeInfo = resultsService.calculateCATGrade(total);
++        s.grade = gradeInfo.grade;
++        s.remark = gradeInfo.remark;
++      }
+     }
+     setSubjects(updated);
+   };
+@@ -420,6 +435,40 @@ export default function TeacherResultsPage() {
+ 
+   const removeSubject = (index: number) => setSubjects(subjects.filter((_, i) => i !== index));
+ 
++  // ── Edit an existing result ─────────────────────────────────────────────────
++  const openEdit = (r: Result) => {
++    const student: Student = students.find(s => s.$id === r.studentId) ?? ({
++      $id: r.studentId, name: r.studentName, admissionNumber: r.admissionNumber, class: r.class,
++    } as unknown as Student);
++    const style = getReportStyle(r.class, r.resultType);
++    const direct = (style === 'nursery' || style === 'primary') && (r.resultType === 'CAT1' || r.resultType === 'CAT2');
++    setEditingResult(r);
++    setSelectedStudent(student);
++    setFormData(f => ({
++      ...f,
++      term: r.term, resultType: r.resultType,
++      teacherComment: r.teacherComment || '', principalComment: r.principalComment || '',
++      house: r.house || '', club: r.club || '', age: r.age || '',
++      gender: r.gender || '', dob: r.dob || '', height: r.height || '', weight: r.weight || '',
++      favColor: r.favColor || '', classSize: r.classSize || '',
++      gradingScaleVariant: (r.gradingScaleVariant as GradingScaleVariant) || 'waec',
++    }));
++    if (r.attendance) setAttendance(r.attendance);
++    setAffective({ ...buildDefaultRatings(AFFECTIVE_TRAITS), ...(r.affectiveDomain || {}) });
++    setPsychomotor({ ...buildDefaultRatings(PSYCHOMOTOR_SKILLS), ...(r.psychomotorSkills || {}) });
++    if (r.checklistDomains) setChecklistDomains(r.checklistDomains);
++    if (r.ratedDomains) setRatedDomains(r.ratedDomains);
++    setSubjects((r.subjects || []).map((sub: any) => {
++      const base = { ...emptySubject(sub.name), ...sub } as AssessmentSubject;
++      // Older Nursery/Primary CATs were saved as Notes+Assignment+Test; carry the
++      // saved total into the single 40-mark test field so it can be corrected.
++      if (direct && !base.cat1Total && base.score) base.cat1Total = Math.min(40, base.score);
++      return base;
++    }));
++    setActiveTab('scores');
++    setDialogOpen(true);
++  };
++
+   // ── Save result ─────────────────────────────────────────────────────────────
+   const handleSave = async () => {
+     if (!selectedStudent || !user || !activeSession) {
+@@ -449,6 +498,23 @@ export default function TeacherResultsPage() {
+     }
+ 
+     try {
++      if (editingResult) {
++        await resultsService.updateResult(editingResult.$id, {
++          subjects:          isChecklistOnly ? [] : subjects,
++          teacherComment:    formData.teacherComment,
++          attendance,
++          affectiveDomain:   reportStyle === 'nursery' || isChecklistOnly ? undefined : affective,
++          psychomotorSkills: reportStyle === 'nursery' || isChecklistOnly ? undefined : psychomotor,
++          house:             formData.house,
++          club:              formData.club,
++          age:               formData.age,
++        });
++        toast.success('Result updated successfully');
++        setDialogOpen(false);
++        resetForm();
++        fetchData();
++        return;
++      }
+       const saved = await resultsService.createResult({
+         studentId:       selectedStudent.$id,
+         studentName:     selectedStudent.name,
+@@ -496,6 +562,7 @@ export default function TeacherResultsPage() {
+   };
+ 
+   const resetForm = () => {
++    setEditingResult(null);
+     setSelectedStudent(null);
+     setFormData({
+       term: 'First', resultType: 'CAT1', teacherComment: '', principalComment: '',
+@@ -603,9 +670,9 @@ export default function TeacherResultsPage() {
+               </DialogTrigger>
+               <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
+                 <DialogHeader>
+-                  <DialogTitle>Create New Result</DialogTitle>
++                  <DialogTitle>{editingResult ? 'Edit Result' : 'Create New Result'}</DialogTitle>
+                   <DialogDescription>
+-                    Fill in all tabs — Session: {activeSession?.year}
++                    {editingResult ? `Correct this result — ${editingResult.studentName}, ${editingResult.term} term ${editingResult.resultType}` : `Fill in all tabs — Session: ${activeSession?.year}`}
+                   </DialogDescription>
+                 </DialogHeader>
+ 
+@@ -621,7 +688,7 @@ export default function TeacherResultsPage() {
+                   <TabsContent value="student" className="space-y-4 pt-4">
+                     <div className="space-y-2">
+                       <Label>Select Student *</Label>
+-                      <Select value={selectedStudent?.$id || ''} onValueChange={handleStudentSelect}>
++                      <Select value={selectedStudent?.$id || ''} onValueChange={handleStudentSelect} disabled={!!editingResult}>
+                         <SelectTrigger>
+                           <SelectValue placeholder="Choose a student" />
+                         </SelectTrigger>
+@@ -640,7 +707,7 @@ export default function TeacherResultsPage() {
+                         <div className="grid grid-cols-2 gap-4">
+                           <div className="space-y-2">
+                             <Label>Term *</Label>
+-                            <Select value={formData.term} onValueChange={v => setFormData(f => ({ ...f, term: v as Term }))}>
++                            <Select value={formData.term} disabled={!!editingResult} onValueChange={v => setFormData(f => ({ ...f, term: v as Term }))}>
+                               <SelectTrigger><SelectValue /></SelectTrigger>
+                               <SelectContent>
+                                 <SelectItem value="First">First Term</SelectItem>
+@@ -653,6 +720,7 @@ export default function TeacherResultsPage() {
+                             <Label>Result Type *</Label>
+                             <Select
+                               value={formData.resultType}
++                              disabled={!!editingResult}
+                               onValueChange={v => {
+                                 const type = v as ResultType;
+                                 setFormData(f => ({ ...f, resultType: type }));
+@@ -667,6 +735,12 @@ export default function TeacherResultsPage() {
+                                     const g = resultsService.calculateGrade(total);
+                                     return { ...s, score: total, grade: g.grade, remark: g.remark };
+                                   }
++                                  const direct = reportStyle === 'nursery' || reportStyle === 'primary';
++                                  if (direct) {
++                                    const total = Math.min(40, s.cat1Total);
++                                    const g = resultsService.calculateGrade((total / 40) * 100);
++                                    return { ...s, score: total, grade: g.grade, remark: g.remark };
++                                  }
+                                   const total = Math.min(20, s.notes + s.assignment + s.test);
+                                   const g = resultsService.calculateCATGrade(total);
+                                   return { ...s, score: total, grade: g.grade, remark: g.remark };
+@@ -839,7 +913,9 @@ export default function TeacherResultsPage() {
+                               ? (reportStyle === 'nursery' || reportStyle === 'primary'
+                                   ? 'Enter each subject\u2019s C.A. (max 40) and Exam score (max 60). Total = 100.'
+                                   : 'Enter each subject\u2019s CAT 1 Total (max 20) + CAT 2 Total (max 20) — together max 40 — and Exam score (max 60). Total = 100.')
+-                              : `Enter ${formData.resultType === 'CAT1' ? 'CAT 1' : 'CAT 2'} scores — Notes (max 5) + Assignment (max 5) + Test (max 10). Total = 20.`}
++                              : isDirectCAT
++                                ? `Enter each subject's ${formData.resultType === 'CAT1' ? 'CAT 1' : 'CAT 2'} test score directly (max 40). Total = 40.`
++                                : `Enter ${formData.resultType === 'CAT1' ? 'CAT 1' : 'CAT 2'} scores — Notes (max 5) + Assignment (max 5) + Test (max 10). Total = 20.`}
+                         </p>
+ 
+                         {/* Score table */}
+@@ -866,6 +942,8 @@ export default function TeacherResultsPage() {
+                                       <TableHead className="w-[80px] text-center">Exam<br /><span className="text-xs text-muted-foreground">(max 60)</span></TableHead>
+                                     </>
+                                   )
++                                ) : isDirectCAT ? (
++                                  <TableHead className="w-[110px] text-center">Test<br /><span className="text-xs text-muted-foreground">(max 40)</span></TableHead>
+                                 ) : (
+                                   <>
+                                     <TableHead className="w-[80px] text-center">Notes<br /><span className="text-xs text-muted-foreground">(max 5)</span></TableHead>
+@@ -922,6 +1000,11 @@ export default function TeacherResultsPage() {
+                                         </TableCell>
+                                       </>
+                                     )
++                                  ) : isDirectCAT ? (
++                                    <TableCell>
++                                      <Input type="number" min="0" max="40" className="h-8 text-center"
++                                        value={s.cat1Total || ''} onChange={e => handleScoreChange(i, 'cat1Total', e.target.value)} />
++                                    </TableCell>
+                                   ) : (
+                                     <>
+                                       <TableCell>
+@@ -1060,7 +1143,7 @@ export default function TeacherResultsPage() {
+                     <DialogFooter className="gap-2 pt-4">
+                       <Button variant="outline" onClick={() => setActiveTab('report')} disabled={saving}>← Back</Button>
+                       <Button onClick={handleSave} disabled={saving}>
+-                        {saving ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</> : 'Save Result'}
++                        {saving ? <><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Saving…</> : (editingResult ? 'Save Changes' : 'Save Result')}
+                       </Button>
+                     </DialogFooter>
+                   </TabsContent>
+@@ -1120,6 +1203,9 @@ export default function TeacherResultsPage() {
+                         </TableCell>
+                         <TableCell className="text-right">
+                           <div className="flex justify-end gap-2">
++                            <Button variant="ghost" size="icon" title="Edit result" onClick={() => openEdit(r)}>
++                              <Pencil className="h-4 w-4" />
++                            </Button>
+                             <Button variant="ghost" size="icon" onClick={() => handlePublishToggle(r)}>
+                               {r.published ? <EyeOff className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+                             </Button>
