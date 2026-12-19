@@ -55,6 +55,10 @@ export interface Subject {
   prevTerm1Total?: number;
   prevTerm2Total?: number;
   subjectPosition?: number;
+  // Nursery term/CAT sheets: the maximum this entry is marked out of (40 for a
+  // CAT-only entry, 100 once an exam score is included). Lets the overall
+  // average be computed from percentages instead of mixed raw marks.
+  obtainable?: number;
 }
 
 export type Term = 'First' | 'Second' | 'Third';
@@ -127,11 +131,42 @@ export type ReportStyle = 'preschool' | 'nursery' | 'primary' | 'standard' | 'mi
 
 export function getReportStyle(className: string, resultType: ResultType): ReportStyle {
   if (resultType === 'Midterm') return 'midterm';
-  const c = (className || '').toLowerCase();
-  if (c.includes('pre') || c.includes('kg') || c.includes('kindergarten')) return 'preschool';
-  if (c.includes('nursery')) return 'nursery';
-  if (c.includes('primary') || c.includes('pri ')) return 'primary';
+  // Normalise "Pre-School", "PRE_SCHOOL", "Nursery  1" etc. so detection does not
+  // depend on exact punctuation, casing or spacing.
+  const c = (className || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Pre-School = the E / S / N skills-checklist sheet (no scores).
+  if (/(^| )(pre|kg\d*|creche|play ?group)( |$)|preschool|kindergarten/.test(c)) return 'preschool';
+  // Nursery = its own scored sheet (Notes + Assignment + CAT + Exam, plus 4-3-2-1 domains).
+  if (/nurs|reception/.test(c)) return 'nursery';
+  if (/primary|(^| )pri( |$)|basic [1-6]/.test(c)) return 'primary';
   return 'standard'; // JSS / SS / College
+}
+
+// ── Nursery scoring ─────────────────────────────────────────────────────────
+// Every Nursery subject is recorded on ONE row: Notes (10) + Assignment (10) +
+// CAT (20) = C.A. (40), plus the Exam (60). A CAT 1 / CAT 2 entry is marked out of
+// 40 until an exam score is typed in; an Examination (term result) is always out
+// of 100.
+export const NURSERY_MAX = { notes: 10, assignment: 10, test: 20, examScore: 60 } as const;
+export const NURSERY_CA_MAX = 40;
+
+export interface NurseryScoreInput {
+  notes?: number; assignment?: number; test?: number; examScore?: number;
+  /** Older nursery results saved only a single C.A. total — kept if no breakdown is entered. */
+  cat1Total?: number;
+}
+export function scoreNurserySubject(s: NurseryScoreInput, resultType: ResultType) {
+  const notes = Math.min(NURSERY_MAX.notes, Math.max(0, Number(s.notes) || 0));
+  const assignment = Math.min(NURSERY_MAX.assignment, Math.max(0, Number(s.assignment) || 0));
+  const test = Math.min(NURSERY_MAX.test, Math.max(0, Number(s.test) || 0));
+  const exam = Math.min(NURSERY_MAX.examScore, Math.max(0, Number(s.examScore) || 0));
+  const hasBreakdown = notes + assignment + test > 0;
+  const cat1Total = hasBreakdown ? notes + assignment + test : Math.min(NURSERY_CA_MAX, Math.max(0, Number(s.cat1Total) || 0)); // the C.A. column on the sheet
+  const obtainable = resultType === 'Examination' || exam > 0 ? 100 : NURSERY_CA_MAX;
+  const score = Math.min(obtainable, cat1Total + exam);
+  const pct = obtainable ? (score / obtainable) * 100 : 0;
+  const g = GRADING_SCALE.find((x) => pct >= x.min && pct <= x.max);
+  return { cat1Total, score, obtainable, pct, grade: g ? g.grade : 'F', remark: g ? g.remark : 'Fail' };
 }
 
 export type GradingScaleVariant = 'waec' | 'genius' | 'midterm';

@@ -36,11 +36,30 @@ interface BackendResult {
   house?: string;
   club?: string;
   age?: string;
+  // Report-sheet extras (gender, dob, height, weight, classSize, ratedDomains,
+  // checklistDomains, ...) — stored by the backend in results.extra_data.
+  extra_data?: Record<string, unknown> | null;
   _source?: 'sheets_fallback';
 }
 
+const EXTRA_KEYS = [
+  'gender', 'dob', 'height', 'weight', 'favColor', 'classSize', 'sessionAverage',
+  'gradingScaleVariant', 'checklistDomains', 'ratedDomains',
+] as const;
+
+/** Copies the report-sheet extras that are present on `data` into a plain object. */
+function pickExtras(data: Partial<Result>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  EXTRA_KEYS.forEach((k) => {
+    const v = (data as any)[k];
+    if (v !== undefined) out[k] = v;
+  });
+  return out;
+}
+
 function mapResult(r: BackendResult): Result {
-  return {
+  const x = (r.extra_data || {}) as Record<string, any>;
+  const out: Result = {
     $id: r.id,
     studentId: r.student_id,
     studentName: r.student_name,
@@ -69,6 +88,10 @@ function mapResult(r: BackendResult): Result {
     age: r.age,
     storageSource: r._source === 'sheets_fallback' ? 'sheets_fallback' : 'database',
   };
+  EXTRA_KEYS.forEach((k) => {
+    if (x[k] !== undefined && x[k] !== null) (out as any)[k] = x[k];
+  });
+  return out;
 }
 
 export const resultsService = {
@@ -101,6 +124,7 @@ export const resultsService = {
       house: data.house,
       club: data.club,
       age: data.age,
+      extraData: pickExtras(data),
     };
     const res = await api.post<BackendResult>('/results', body);
     await clearByPrefix('results:');
@@ -119,6 +143,7 @@ export const resultsService = {
     if (data.house !== undefined) body.house = data.house;
     if (data.club !== undefined) body.club = data.club;
     if (data.age !== undefined) body.age = data.age;
+    Object.assign(body, pickExtras(data));
     const res = await api.patch<BackendResult>(`/results/${resultId}`, body);
     await clearByPrefix('results:');
     return mapResult(res);
