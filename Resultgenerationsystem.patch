@@ -1,107 +1,200 @@
+diff --git a/result-generation-system/src/app/admin/results/page.tsx b/result-generation-system/src/app/admin/results/page.tsx
+index c68b7b9..b675317 100644
+--- a/result-generation-system/src/app/admin/results/page.tsx
++++ b/result-generation-system/src/app/admin/results/page.tsx
+@@ -205,10 +205,10 @@ export default function AdminResultsPage() {
+                         <TableCell>{result.class}</TableCell>
+                         <TableCell>{result.term}</TableCell>
+                         <TableCell>{result.resultType}</TableCell>
+-                        <TableCell>{result.averageScore?.toFixed(2)}%</TableCell>
++                        <TableCell>{result.averageScore != null ? `${result.averageScore.toFixed(2)}%` : '—'}</TableCell>
+                         <TableCell>
+                           <span className="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-primary/10 text-primary">
+-                            {result.overallGrade}
++                            {result.overallGrade || (result.subjects?.length ? '—' : 'Checklist')}
+                           </span>
+                         </TableCell>
+                         <TableCell>
+diff --git a/result-generation-system/src/app/guide/page.tsx b/result-generation-system/src/app/guide/page.tsx
+index b861b9b..08c7d3f 100644
+--- a/result-generation-system/src/app/guide/page.tsx
++++ b/result-generation-system/src/app/guide/page.tsx
+@@ -264,7 +264,7 @@ function TeacherGuide() {
+           items={[
+             { title: "1. Student", body: "Choose the student, the term (First, Second or Third) and the result type: CAT 1, CAT 2, Examination or Midterm. Fill in house, club and bio details; the fields offered depend on the student’s class level." },
+             { title: "2. Scores", body: "Subjects are pre-filled from the class’s subject list. Type each score; values above the maximum are clamped, and the grade and remark appear automatically. Use Add Subject for extra subjects. The table changes by result type and class level, see below." },
+-            { title: "3. Report", body: "Enter the attendance summary (times school opened, present, absent) and rate the Affective Domain and Psychomotor Skills. Nursery uses a 4–3–2–1 rated checklist and Pre-School uses an E/S/N skills checklist." },
++            { title: "3. Report", body: "Enter the attendance summary (times school opened, present, absent) and rate the Affective Domain and Psychomotor Skills. Nursery has no rating sections (attendance only) and Pre-School uses an E/S/N skills checklist." },
+             { title: "4. Comments", body: "Write the class teacher’s comment. The principal’s comment is optional. Press Save." },
+           ]}
+         />
+@@ -356,7 +356,7 @@ function GradingGuide() {
+           rows={[
+             ["Midterm result type (any class)", "Midterm", "1st and 2nd C.A."],
+             ["Pre, KG or Kindergarten", "Pre-School", "E / S / N skills checklist"],
+-            ["Nursery", "Nursery", "C.A. + Exam, plus a 4–3–2–1 rated checklist"],
++            ["Nursery", "Nursery", "C.A. (40) + Exam (60), attendance only"],
+             ["Primary", "Primary", "C.A. + Exam, plus Affective and Psychomotor ratings"],
+             ["Anything else (JSS, SS)", "Standard", "CAT 1 + CAT 2 + Exam"],
+           ]}
+diff --git a/result-generation-system/src/app/parent/results/page.tsx b/result-generation-system/src/app/parent/results/page.tsx
+index 5123fd7..26c9e77 100644
+--- a/result-generation-system/src/app/parent/results/page.tsx
++++ b/result-generation-system/src/app/parent/results/page.tsx
+@@ -255,7 +255,7 @@ export default function ParentResultsPage() {
+                               </TableCell>
+                               <TableCell>{result.totalScore}</TableCell>
+                               <TableCell>
+-                                {result.averageScore?.toFixed(1)}%
++                                {result.averageScore != null ? `${result.averageScore.toFixed(1)}%` : "—"}
+                               </TableCell>
+                               <TableCell>
+                                 <span
+@@ -263,7 +263,7 @@ export default function ParentResultsPage() {
+                                     result.overallGrade
+                                   )}`}
+                                 >
+-                                  {result.overallGrade}
++                                  {result.overallGrade || (result.subjects?.length ? "—" : "Checklist")}
+                                 </span>
+                               </TableCell>
+                               <TableCell>
+@@ -340,7 +340,28 @@ export default function ParentResultsPage() {
+                 </div>
+               </div>
+ 
+-              {/* Subjects table */}
++              {/* Pre-School / Kindergarten reports are an E / S / N skills checklist, not scores */}
++              {!selectedResult.subjects?.length && selectedResult.checklistDomains?.length ? (
++                <div className="space-y-3">
++                  {selectedResult.checklistDomains.map((d) => (
++                    <div key={d.title} className="rounded-md border overflow-hidden">
++                      <div className="bg-muted px-3 py-2 text-xs font-semibold uppercase tracking-wide">{d.title}</div>
++                      <table className="w-full text-sm">
++                        <tbody>
++                          {d.items.map((it) => (
++                            <tr key={it.label} className="border-t">
++                              <td className="py-1.5 px-3">{it.label}</td>
++                              <td className="py-1.5 px-3 w-12 text-center font-semibold">{it.mark}</td>
++                            </tr>
++                          ))}
++                        </tbody>
++                      </table>
++                    </div>
++                  ))}
++                  <p className="text-xs text-muted-foreground">E – Excellent · S – Satisfactory · N – Needs Improvement</p>
++                </div>
++              ) : (
++              <>
+               <Table>
+                 <TableHeader>
+                   <TableRow>
+@@ -372,7 +393,7 @@ export default function ParentResultsPage() {
+                 </TableBody>
+               </Table>
+ 
+-              {/* Summary */}
++              {selectedResult.subjects?.length ? (
+               <div className="grid grid-cols-3 gap-4 p-4 border rounded-lg">
+                 <div className="text-center">
+                   <p className="text-sm text-muted-foreground">Total Score</p>
+@@ -405,6 +426,9 @@ export default function ParentResultsPage() {
+                   </p>
+                 </div>
+               </div>
++              ) : null}
++              </>
++              )}
+ 
+               {/* Comments */}
+               {(selectedResult.teacherComment ||
 diff --git a/result-generation-system/src/app/teacher/results/page.tsx b/result-generation-system/src/app/teacher/results/page.tsx
-index 51e7bfb..db6fb5d 100644
+index 51e7bfb..f2d9579 100644
 --- a/result-generation-system/src/app/teacher/results/page.tsx
 +++ b/result-generation-system/src/app/teacher/results/page.tsx
-@@ -45,6 +45,7 @@ import {
+@@ -43,7 +43,6 @@ import {
+   HOUSE_OPTIONS, CLUB_OPTIONS, buildDefaultRatings,
+   getSubjectsByCategory, getReportStyle, ReportStyle,
    ChecklistDomain, ChecklistMark, buildDefaultChecklist, CHECKLIST_MARK_KEY,
-   RatedDomain, buildDefaultRatedDomains, NURSERY_RATING_KEY,
+-  RatedDomain, buildDefaultRatedDomains, NURSERY_RATING_KEY,
    GradingScaleVariant, MIDTERM_GRADING_SCALE, calculateGradeWithScale,
-+  scoreNurserySubject, NURSERY_MAX,
  } from "@/lib/types";
  import { EmptyState } from "@/components/shared/EmptyState";
- import { getOrdinalSuffix } from "@/lib/utils";
-@@ -66,8 +67,20 @@ interface AssessmentSubject {
-   score: number;
-   grade: string;
-   remark: string;
-+  // Nursery: what this row is marked out of (40 for CAT-only, 100 with an exam)
-+  obtainable?: number;
+@@ -201,57 +200,6 @@ function ChecklistEditor({
+   );
  }
  
-+// Nursery rows can have different maximums (40 for CAT-only, 100 with an exam),
-+// so when every row carries one the overall average is the mean of percentages.
-+const averageOf = (subs: AssessmentSubject[]): number => {
-+  if (!subs.length) return 0;
-+  if (subs.every(s => (s.obtainable ?? 0) > 0)) {
-+    return subs.reduce((a, s) => a + ((s.score || 0) / (s.obtainable as number)) * 100, 0) / subs.length;
-+  }
-+  return subs.reduce((a, s) => a + (s.score || 0), 0) / subs.length;
-+};
-+
- const emptySubject = (name: string): AssessmentSubject => ({
-   name, notes: 0, assignment: 0, test: 0,
-   cat1Total: 0, cat2Total: 0, examScore: 0,
-@@ -300,8 +313,11 @@ export default function TeacherResultsPage() {
-   const isMidterm = formData.resultType === 'Midterm';
-   // Nursery/Primary record a CAT as ONE test out of 40 (stored in cat1Total)
-   // instead of Notes (5) + Assignment (5) + Test (10).
--  const isDirectCAT = (reportStyle === 'nursery' || reportStyle === 'primary')
-+  const isDirectCAT = reportStyle === 'primary'
-     && (formData.resultType === 'CAT1' || formData.resultType === 'CAT2');
-+  // Nursery has its own scored layout: Notes (10) + Assignment (10) + CAT (20) = C.A. (40),
-+  // plus Exam (60), all on one row — see scoreNurserySubject in lib/types.
-+  const isNursery = reportStyle === 'nursery' && !isMidterm;
+-// ─── Nursery rated-domain editor (4-3-2-1 per item) ────────────────────────────
+-function RatedDomainEditor({
+-  domains,
+-  onChange,
+-}: {
+-  domains: RatedDomain[];
+-  onChange: (domains: RatedDomain[]) => void;
+-}) {
+-  const setRating = (domainIdx: number, itemIdx: number, rating: number) => {
+-    const next = domains.map((d, di) => {
+-      if (di !== domainIdx) return d;
+-      return { ...d, items: d.items.map((it, ii) => (ii === itemIdx ? { ...it, rating } : it)) };
+-    });
+-    onChange(next);
+-  };
+-
+-  return (
+-    <div className="space-y-4">
+-      {domains.map((domain, di) => (
+-        <div key={domain.title} className="rounded-md border overflow-hidden">
+-          <div className="bg-green-900 text-white text-xs font-semibold px-3 py-2 uppercase tracking-wide flex justify-between">
+-            <span>{domain.title}</span>
+-            <span className="flex gap-3">{[4, 3, 2, 1].map((n) => <span key={n} className="w-4 text-center">{n}</span>)}</span>
+-          </div>
+-          <table className="w-full text-sm">
+-            <tbody>
+-              {domain.items.map((item, ii) => (
+-                <tr key={item.label} className="border-b last:border-0 hover:bg-muted/30">
+-                  <td className="py-1.5 px-3 w-[64%]">{item.label}</td>
+-                  {[4, 3, 2, 1].map((n) => (
+-                    <td key={n} className="py-1.5 px-1 text-center w-[9%]">
+-                      <input
+-                        type="radio"
+-                        name={`${domain.title}-${item.label}`}
+-                        checked={item.rating === n}
+-                        onChange={() => setRating(di, ii, n)}
+-                        className="cursor-pointer accent-green-700"
+-                      />
+-                    </td>
+-                  ))}
+-                </tr>
+-              ))}
+-            </tbody>
+-          </table>
+-        </div>
+-      ))}
+-      <p className="text-xs text-muted-foreground px-1">{NURSERY_RATING_KEY.join('   ·   ')}</p>
+-    </div>
+-  );
+-}
+-
+ // ─── Main page ────────────────────────────────────────────────────────────────
+ export default function TeacherResultsPage() {
+   const { user } = useAuthStore();
+@@ -292,7 +240,6 @@ export default function TeacherResultsPage() {
+   const [psychomotor, setPsychomotor] = useState<Record<string, number>>(buildDefaultRatings(PSYCHOMOTOR_SKILLS));
+   const [subjects, setSubjects] = useState<AssessmentSubject[]>([]);
+   const [checklistDomains, setChecklistDomains] = useState<ChecklistDomain[]>(buildDefaultChecklist());
+-  const [ratedDomains, setRatedDomains] = useState<RatedDomain[]>(buildDefaultRatedDomains());
  
-   const LOCAL_STUDENTS_KEY = "system_students_backup";
-   const LOCAL_CLASSES_KEY  = "system_classes_subjects_backup";
-@@ -367,8 +383,10 @@ export default function TeacherResultsPage() {
- 
-   // Per-field max marks for each breakdown field
-   const FIELD_MAX: Record<string, number> = {
--    notes: 5, assignment: 5, test: 10,
--    cat1Total: reportStyle === 'nursery' || reportStyle === 'primary' ? 40 : 20,
-+    notes: isNursery ? NURSERY_MAX.notes : 5,
-+    assignment: isNursery ? NURSERY_MAX.assignment : 5,
-+    test: isNursery ? NURSERY_MAX.test : 10,
-+    cat1Total: reportStyle === 'primary' ? 40 : 20,
-     cat2Total: 20, examScore: 60,
-     midtermCA1: 10, midtermCA2: 10,
-   };
-@@ -385,7 +403,11 @@ export default function TeacherResultsPage() {
-     updated[index] = { ...updated[index], [field]: val };
-     const s = updated[index];
- 
--    if (formData.resultType === 'Midterm') {
-+    if (isNursery) {
-+      const n = scoreNurserySubject(s, formData.resultType);
-+      s.cat1Total = n.cat1Total; s.score = n.score; s.obtainable = n.obtainable;
-+      s.grade = n.grade; s.remark = n.remark;
-+    } else if (formData.resultType === 'Midterm') {
-       // Raw 1st + 2nd C.A. out of 20, graded against the 0-100 percentage
-       // band scale (Image 9) by converting to a percentage first.
-       const total = Math.min(20, s.midtermCA1 + s.midtermCA2);
-@@ -441,7 +463,8 @@ export default function TeacherResultsPage() {
-       $id: r.studentId, name: r.studentName, admissionNumber: r.admissionNumber, class: r.class,
-     } as unknown as Student);
-     const style = getReportStyle(r.class, r.resultType);
--    const direct = (style === 'nursery' || style === 'primary') && (r.resultType === 'CAT1' || r.resultType === 'CAT2');
-+    const direct = style === 'primary' && (r.resultType === 'CAT1' || r.resultType === 'CAT2');
-+    const isNur = style === 'nursery' && r.resultType !== 'Midterm';
-     setEditingResult(r);
-     setSelectedStudent(student);
-     setFormData(f => ({
-@@ -463,6 +486,11 @@ export default function TeacherResultsPage() {
+   // Which report-sheet layout this result will render as — drives which
+   // fields/tabs are shown below (see getReportStyle in lib/types).
+@@ -457,7 +404,6 @@ export default function TeacherResultsPage() {
+     setAffective({ ...buildDefaultRatings(AFFECTIVE_TRAITS), ...(r.affectiveDomain || {}) });
+     setPsychomotor({ ...buildDefaultRatings(PSYCHOMOTOR_SKILLS), ...(r.psychomotorSkills || {}) });
+     if (r.checklistDomains) setChecklistDomains(r.checklistDomains);
+-    if (r.ratedDomains) setRatedDomains(r.ratedDomains);
+     setSubjects((r.subjects || []).map((sub: any) => {
+       const base = { ...emptySubject(sub.name), ...sub } as AssessmentSubject;
        // Older Nursery/Primary CATs were saved as Notes+Assignment+Test; carry the
-       // saved total into the single 40-mark test field so it can be corrected.
-       if (direct && !base.cat1Total && base.score) base.cat1Total = Math.min(40, base.score);
-+      if (isNur) {
-+        const n = scoreNurserySubject(base, r.resultType);
-+        base.cat1Total = n.cat1Total; base.score = n.score; base.obtainable = n.obtainable;
-+        base.grade = n.grade; base.remark = n.remark;
-+      }
-       return base;
-     }));
-     setActiveTab('scores');
-@@ -492,7 +520,7 @@ export default function TeacherResultsPage() {
-         calculatedAvgScore = subjects.length ? (calculatedTotalScore / (subjects.length * 20)) * 100 : 0;
-         overallGrade = calculateGradeWithScale(calculatedAvgScore, MIDTERM_GRADING_SCALE).grade;
-       } else {
--        calculatedAvgScore = subjects.length ? calculatedTotalScore / subjects.length : 0;
-+        calculatedAvgScore = averageOf(subjects);
-         overallGrade = resultsService.calculateGrade(calculatedAvgScore).grade;
-       }
-     }
-@@ -508,6 +536,14 @@ export default function TeacherResultsPage() {
+@@ -508,6 +454,14 @@ export default function TeacherResultsPage() {
            house:             formData.house,
            club:              formData.club,
            age:               formData.age,
@@ -111,233 +204,155 @@ index 51e7bfb..db6fb5d 100644
 +          weight:            formData.weight,
 +          favColor:          formData.favColor,
 +          classSize:         formData.classSize,
++          gradingScaleVariant: reportStyle === 'standard' ? formData.gradingScaleVariant : undefined,
 +          checklistDomains:  isChecklistOnly ? checklistDomains : undefined,
-+          ratedDomains:      reportStyle === 'nursery' && !isMidterm ? ratedDomains : undefined,
          });
          toast.success('Result updated successfully');
          setDialogOpen(false);
-@@ -626,7 +662,7 @@ export default function TeacherResultsPage() {
+@@ -544,7 +498,6 @@ export default function TeacherResultsPage() {
+         classSize:       formData.classSize,
+         gradingScaleVariant: reportStyle === 'standard' ? formData.gradingScaleVariant : undefined,
+         checklistDomains: isChecklistOnly ? checklistDomains : undefined,
+-        ratedDomains:    reportStyle === 'nursery' && !isMidterm ? ratedDomains : undefined,
+       });
+       if (saved.storageSource === 'sheets_fallback') {
+         toast.warning('Result saved to backup storage — the main database is full. It will still show up everywhere as normal.');
+@@ -574,7 +527,6 @@ export default function TeacherResultsPage() {
+     setPsychomotor(buildDefaultRatings(PSYCHOMOTOR_SKILLS));
+     setSubjects([]);
+     setChecklistDomains(buildDefaultChecklist());
+-    setRatedDomains(buildDefaultRatedDomains());
+     setNewSubjectName('');
+     setActiveTab('student');
+   };
+@@ -680,7 +632,7 @@ export default function TeacherResultsPage() {
+                   <TabsList className="grid w-full grid-cols-4">
+                     <TabsTrigger value="student">1. Student</TabsTrigger>
+                     <TabsTrigger value="scores"   disabled={!selectedStudent}>2. Scores</TabsTrigger>
+-                    <TabsTrigger value="report"   disabled={!selectedStudent}>3. Report</TabsTrigger>
++                    <TabsTrigger value="report"   disabled={!selectedStudent}>{reportStyle === 'nursery' ? '3. Attendance' : '3. Report'}</TabsTrigger>
+                     <TabsTrigger value="comments" disabled={!selectedStudent}>4. Comments</TabsTrigger>
+                   </TabsList>
  
-   // ── Computed totals ─────────────────────────────────────────────────────────
-   const totalScore = subjects.reduce((s, sub) => s + (sub.score || 0), 0);
--  const avgScore = subjects.length > 0 ? (totalScore / subjects.length).toFixed(1) : '0.0';
-+  const avgScore = subjects.length > 0 ? averageOf(subjects).toFixed(1) : '0.0';
+@@ -1045,7 +997,7 @@ export default function TeacherResultsPage() {
  
-   if (!loading && !activeSession) {
-     return (
-@@ -725,6 +761,10 @@ export default function TeacherResultsPage() {
-                                 const type = v as ResultType;
-                                 setFormData(f => ({ ...f, resultType: type }));
-                                 setSubjects(prev => prev.map(s => {
-+                                  if (reportStyle === 'nursery' && type !== 'Midterm') {
-+                                    const n = scoreNurserySubject(s, type);
-+                                    return { ...s, cat1Total: n.cat1Total, score: n.score, obtainable: n.obtainable, grade: n.grade, remark: n.remark };
-+                                  }
-                                   if (type === 'Midterm') {
-                                     const total = Math.min(20, s.midtermCA1 + s.midtermCA2);
-                                     const g = calculateGradeWithScale((total / 20) * 100, MIDTERM_GRADING_SCALE);
-@@ -735,7 +775,7 @@ export default function TeacherResultsPage() {
-                                     const g = resultsService.calculateGrade(total);
-                                     return { ...s, score: total, grade: g.grade, remark: g.remark };
-                                   }
--                                  const direct = reportStyle === 'nursery' || reportStyle === 'primary';
-+                                  const direct = reportStyle === 'primary';
-                                   if (direct) {
-                                     const total = Math.min(40, s.cat1Total);
-                                     const g = resultsService.calculateGrade((total / 40) * 100);
-@@ -762,11 +802,12 @@ export default function TeacherResultsPage() {
-                           <div className="space-y-2">
-                             <Label>Age</Label>
-                             <Input
--                              placeholder="e.g. 12yrs 5'"
-+                              placeholder={reportStyle === 'nursery' || reportStyle === 'preschool' ? 'e.g. 4 yrs 2 mths' : "e.g. 12yrs 5'"}
-                               value={formData.age}
-                               onChange={e => setFormData(f => ({ ...f, age: e.target.value }))}
-                             />
-                           </div>
-+                          {reportStyle !== 'nursery' && reportStyle !== 'preschool' && (<>
-                           <div className="space-y-2">
-                             <Label>House</Label>
-                             <Select value={formData.house} onValueChange={v => setFormData(f => ({ ...f, house: v }))}>
-@@ -785,6 +826,7 @@ export default function TeacherResultsPage() {
-                               </SelectContent>
-                             </Select>
-                           </div>
-+                          </>)}
+                         <div className="flex justify-between pt-2">
+                           <Button variant="outline" onClick={() => setActiveTab('student')}>← Back</Button>
+-                          <Button onClick={() => setActiveTab('report')}>Next: Report Details →</Button>
++                          <Button onClick={() => setActiveTab('report')}>{reportStyle === 'nursery' ? 'Next: Attendance →' : 'Next: Report Details →'}</Button>
                          </div>
+                       </>
+                     )}
+@@ -1084,16 +1036,8 @@ export default function TeacherResultsPage() {
+                       )}
+                     </div>
  
-                         {/* Bio fields used by the printed report sheet — which ones show
-@@ -808,7 +850,7 @@ export default function TeacherResultsPage() {
-                               onChange={e => setFormData(f => ({ ...f, dob: e.target.value }))}
-                             />
-                           </div>
--                          {reportStyle === 'preschool' && (
-+                          {(reportStyle === 'preschool' || reportStyle === 'nursery') && (
-                             <div className="space-y-2">
-                               <Label>Class Size</Label>
-                               <Input
-@@ -818,7 +860,7 @@ export default function TeacherResultsPage() {
-                               />
-                             </div>
-                           )}
--                          {(reportStyle === 'preschool' || reportStyle === 'primary' || reportStyle === 'standard') && (
-+                          {(reportStyle === 'preschool' || reportStyle === 'nursery' || reportStyle === 'primary' || reportStyle === 'standard') && (
-                             <>
-                               <div className="space-y-2">
-                                 <Label>Height</Label>
-@@ -909,8 +951,12 @@ export default function TeacherResultsPage() {
-                         <p className="text-xs text-muted-foreground -mt-1">
-                           {isMidterm
-                             ? 'Enter 1st C.A. (max 10) + 2nd C.A. (max 10) for each subject. Total = 20, graded as a percentage.'
-+                            : isNursery
-+                              ? (formData.resultType === 'Examination'
-+                                  ? 'Nursery term result: Notes (max 10) + Assignment (max 10) + CAT (max 20) = C.A. (40), plus Exam (max 60). Total = 100.'
-+                                  : 'Nursery: Notes (max 10) + Assignment (max 10) + CAT (max 20) = 40. Enter the Exam score (max 60) once exams are written — the total then becomes out of 100.')
-                             : formData.resultType === 'Examination'
--                              ? (reportStyle === 'nursery' || reportStyle === 'primary'
-+                              ? (reportStyle === 'primary'
-                                   ? 'Enter each subject\u2019s C.A. (max 40) and Exam score (max 60). Total = 100.'
-                                   : 'Enter each subject\u2019s CAT 1 Total (max 20) + CAT 2 Total (max 20) — together max 40 — and Exam score (max 60). Total = 100.')
-                               : isDirectCAT
-@@ -929,8 +975,16 @@ export default function TeacherResultsPage() {
-                                     <TableHead className="w-[90px] text-center">1st C.A.<br /><span className="text-xs text-muted-foreground">(max 10)</span></TableHead>
-                                     <TableHead className="w-[90px] text-center">2nd C.A.<br /><span className="text-xs text-muted-foreground">(max 10)</span></TableHead>
-                                   </>
-+                                ) : isNursery ? (
-+                                  <>
-+                                    <TableHead className="w-[80px] text-center">Notes<br /><span className="text-xs text-muted-foreground">(max 10)</span></TableHead>
-+                                    <TableHead className="w-[90px] text-center">Assignment<br /><span className="text-xs text-muted-foreground">(max 10)</span></TableHead>
-+                                    <TableHead className="w-[80px] text-center">CAT<br /><span className="text-xs text-muted-foreground">(max 20)</span></TableHead>
-+                                    <TableHead className="w-[70px] text-center">C.A.<br /><span className="text-xs text-muted-foreground">(40)</span></TableHead>
-+                                    <TableHead className="w-[80px] text-center">Exam<br /><span className="text-xs text-muted-foreground">(max 60)</span></TableHead>
-+                                  </>
-                                 ) : formData.resultType === 'Examination' ? (
--                                  reportStyle === 'nursery' || reportStyle === 'primary' ? (
-+                                  reportStyle === 'primary' ? (
-                                     <>
-                                       <TableHead className="w-[90px] text-center">C.A.<br /><span className="text-xs text-muted-foreground">(max 40)</span></TableHead>
-                                       <TableHead className="w-[80px] text-center">Exam<br /><span className="text-xs text-muted-foreground">(max 60)</span></TableHead>
-@@ -972,8 +1026,28 @@ export default function TeacherResultsPage() {
-                                           value={s.midtermCA2 || ''} onChange={e => handleScoreChange(i, 'midtermCA2', e.target.value)} />
-                                       </TableCell>
-                                     </>
-+                                  ) : isNursery ? (
-+                                    <>
-+                                      <TableCell>
-+                                        <Input type="number" min="0" max="10" className="h-8 text-center"
-+                                          value={s.notes || ''} onChange={e => handleScoreChange(i, 'notes', e.target.value)} />
-+                                      </TableCell>
-+                                      <TableCell>
-+                                        <Input type="number" min="0" max="10" className="h-8 text-center"
-+                                          value={s.assignment || ''} onChange={e => handleScoreChange(i, 'assignment', e.target.value)} />
-+                                      </TableCell>
-+                                      <TableCell>
-+                                        <Input type="number" min="0" max="20" className="h-8 text-center"
-+                                          value={s.test || ''} onChange={e => handleScoreChange(i, 'test', e.target.value)} />
-+                                      </TableCell>
-+                                      <TableCell className="text-center font-semibold bg-muted/20">{s.cat1Total || 0}</TableCell>
-+                                      <TableCell>
-+                                        <Input type="number" min="0" max="60" className="h-8 text-center"
-+                                          value={s.examScore || ''} onChange={e => handleScoreChange(i, 'examScore', e.target.value)} />
-+                                      </TableCell>
-+                                    </>
-                                   ) : formData.resultType === 'Examination' ? (
--                                    reportStyle === 'nursery' || reportStyle === 'primary' ? (
-+                                    reportStyle === 'primary' ? (
-                                       <>
-                                         <TableCell>
-                                           <Input type="number" min="0" max="40" className="h-8 text-center"
-@@ -1021,7 +1095,7 @@ export default function TeacherResultsPage() {
-                                       </TableCell>
-                                     </>
-                                   )}
--                                  <TableCell className="text-center font-bold bg-muted/30">{s.score}</TableCell>
-+                                  <TableCell className="text-center font-bold bg-muted/30">{isNursery && s.obtainable && s.obtainable !== 100 ? `${s.score}/${s.obtainable}` : s.score}</TableCell>
-                                   <TableCell className="text-center font-bold text-green-800">{s.grade || '—'}</TableCell>
-                                   <TableCell className="text-sm text-muted-foreground">{s.remark || '—'}</TableCell>
-                                   <TableCell>
+-                    {reportStyle === 'nursery' && !isMidterm ? (
+-                      /* ── Nursery: 4-3-2-1 rated domains instead of Affective/Psychomotor (Image 2) ── */
+-                      <div>
+-                        <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+-                          <span className="inline-block w-2.5 h-2.5 rounded-full bg-green-800" />
+-                          Domain Ratings
+-                        </h3>
+-                        <RatedDomainEditor domains={ratedDomains} onChange={setRatedDomains} />
+-                      </div>
+-                    ) : reportStyle === 'preschool' && !isMidterm ? null : (
++                    {/* Nursery (and Pre-school) reports carry attendance only — no domain/rating sections. */}
++                    {(reportStyle === 'nursery' || reportStyle === 'preschool') && !isMidterm ? null : (
+                       <>
+                         {/* Affective domain */}
+                         <RatingTable
+@@ -1189,10 +1133,10 @@ export default function TeacherResultsPage() {
+                         <TableCell>{r.class}</TableCell>
+                         <TableCell>{r.term}</TableCell>
+                         <TableCell>{r.resultType}</TableCell>
+-                        <TableCell>{r.averageScore?.toFixed(1)}%</TableCell>
++                        <TableCell>{r.averageScore != null ? `${r.averageScore.toFixed(1)}%` : '—'}</TableCell>
+                         <TableCell>
+                           <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800">
+-                            {r.overallGrade}
++                            {r.overallGrade || (r.subjects?.length ? '—' : 'Checklist')}
+                           </span>
+                         </TableCell>
+                         <TableCell>{r.position ? getOrdinalSuffix(r.position) : 'N/A'}</TableCell>
 diff --git a/result-generation-system/src/lib/services/pdf-generator.tsx b/result-generation-system/src/lib/services/pdf-generator.tsx
-index c64200b..a1cd1bd 100644
+index c64200b..d693ba4 100644
 --- a/result-generation-system/src/lib/services/pdf-generator.tsx
 +++ b/result-generation-system/src/lib/services/pdf-generator.tsx
-@@ -349,6 +349,16 @@ function drawHeader(ctx: Ctx, result: Result, titleText: string): number {
-   return y + 7;
+@@ -5,7 +5,7 @@
+  * on the class category / result type (see `getReportStyle`):
+  *
+  *   preschool -> Image 1  (E/S/N skills checklist, no scores)
+- *   nursery   -> Image 2  (scored subjects + 4-3-2-1 rated domains)
++ *   nursery   -> scored subjects (C.A. 40 + Exam 60) + attendance only
+  *   primary   -> Image 3  (scored subjects w/ session avg + affective/psychomotor)
+  *   standard  -> Images 4-8 (JSS/SS: CA+Exam scoring, affective/psychomotor,
+  *                            optional prior-term columns & class min/max/avg)
+@@ -26,9 +26,6 @@ import {
+   ChecklistMark,
+   CHECKLIST_MARK_KEY,
+   buildDefaultChecklist,
+-  RatedDomain,
+-  NURSERY_RATING_KEY,
+-  buildDefaultRatedDomains,
+   GRADING_SCALE_VARIANTS,
+   WAEC_GRADING_SCALE,
+   MIDTERM_GRADING_SCALE,
+@@ -880,63 +877,33 @@ function renderPreschool(ctx: Ctx, result: Result): void {
  }
  
-+// jsPDF's built-in Helvetica has no check-mark glyph (U+2713 prints as a stray
-+// apostrophe), so ticks are drawn as two short strokes instead.
-+function drawTick(ctx: Ctx, cx: number, cy: number, color: string = C_PRIMARY): void {
-+  const { doc } = ctx;
-+  doc.setLineWidth(0.35);
-+  ctx.line(cx - 1.1, cy - 0.1, cx - 0.3, cy + 0.9, color);
-+  ctx.line(cx - 0.3, cy + 0.9, cx + 1.3, cy - 1.2, color);
-+  doc.setLineWidth(0.2);
-+}
-+
- function drawSectionTitle(ctx: Ctx, y: number, label: string): number {
-   ctx.doc.setFont("helvetica", "bold"); ctx.doc.setFontSize(8.5); ctx.setColor(C_PRIMARY);
-   ctx.text(label, ctx.ML, y + 2);
-@@ -417,7 +427,7 @@ function drawRatingTable(ctx: Ctx, sx: number, sy: number, sw: number, title: st
-       if (val === n) {
-         const cx2 = sx + labelW + numW * i + numW / 2;
-         doc.setFont("helvetica", "bold"); setColor(C_PRIMARY);
--        text("\u2713", cx2, sy + 3.5, { align: "center" });
-+        drawTick(ctx, cx2, sy + 2.6);
-         doc.setFont("helvetica", "normal"); setColor(C_TEXT);
-       }
-     });
-@@ -837,7 +847,7 @@ function renderPreschool(ctx: Ctx, result: Result): void {
-       ["E", "S", "N"].forEach((m, i) => {
-         if (item.mark === m) {
-           doc.setFont("helvetica", "bold"); setColor(C_PRIMARY);
--          text("\u2713", sx + labelW + markW * i + markW / 2, sy + 3.2, { align: "center" });
-+          drawTick(ctx, sx + labelW + markW * i + markW / 2, sy + 2.4);
-           doc.setFont("helvetica", "normal"); setColor(C_TEXT);
-         }
-       });
-@@ -901,7 +911,7 @@ function drawRatedDomainBlock(ctx: Ctx, sx: number, sy: number, sw: number, doma
-     [4, 3, 2, 1].forEach((n, i) => {
-       if (item.rating === n) {
-         doc.setFont("helvetica", "bold"); setColor(C_PRIMARY);
+ // ═══════════════════════════════════════════════════════════════════════════
+-// STYLE: nursery (Image 2) — scored cognitive subjects + 4-3-2-1 rated domains
++// STYLE: nursery — scored subjects (C.A. 40 + Exam 60) and attendance only; no domain/rating sections
+ // ═══════════════════════════════════════════════════════════════════════════
+ 
+-function drawRatedDomainBlock(ctx: Ctx, sx: number, sy: number, sw: number, domain: RatedDomain): number {
+-  const { rect, text, doc, setColor } = ctx;
+-  sy = ctx.checkBreak(sy, 6 + domain.items.length * 4.6 + 2);
+-  rect(sx, sy, sw, 5.5, C_PRIMARY);
+-  doc.setFont("helvetica", "bold"); doc.setFontSize(6.8); setColor(C_WHITE);
+-  text(domain.title.toUpperCase(), sx + 2, sy + 3.7);
+-  const numW = sw * 0.08, labelW = sw - numW * 4;
+-  [4, 3, 2, 1].forEach((n, i) => text(String(n), sx + labelW + numW * i + numW / 2, sy + 3.7, { align: "center" }));
+-  sy += 5.5;
+-  domain.items.forEach((item, idx) => {
+-    const bg = idx % 2 === 0 ? C_ROW_A : C_ROW_B;
+-    rect(sx, sy, sw, 4.6, bg, C_BORDER);
+-    doc.setFont("helvetica", "normal"); doc.setFontSize(6); setColor(C_TEXT);
+-    const lines = doc.splitTextToSize(item.label, labelW - 2);
+-    text(lines[0], sx + 1.5, sy + 3.2);
+-    [4, 3, 2, 1].forEach((n, i) => {
+-      if (item.rating === n) {
+-        doc.setFont("helvetica", "bold"); setColor(C_PRIMARY);
 -        text("\u2713", sx + labelW + numW * i + numW / 2, sy + 3.2, { align: "center" });
-+        drawTick(ctx, sx + labelW + numW * i + numW / 2, sy + 2.4);
-         doc.setFont("helvetica", "normal"); setColor(C_TEXT);
-       }
-     });
-@@ -910,52 +920,76 @@ function drawRatedDomainBlock(ctx: Ctx, sx: number, sy: number, sw: number, doma
-   return sy + 2.5;
- }
- 
-+// Nursery = a SCORED sheet: Notes (10) + Assignment (10) + CAT (20) = C.A. (40), plus Exam (60),
-+// with 4-3-2-1 development ratings below. Deliberately different from the Pre-School sheet,
-+// which has no scores and is built around the E / S / N skills checklist.
+-        doc.setFont("helvetica", "normal"); setColor(C_TEXT);
+-      }
+-    });
+-    sy += 4.6;
+-  });
+-  return sy + 2.5;
+-}
+-
  function renderNursery(ctx: Ctx, result: Result): void {
-   const { ML, CW, rect, text, doc, setColor } = ctx;
--  let y = drawHeader(ctx, result, `${s(result.term).toUpperCase()} TERM PUPIL'S PERFORMANCE REPORT`);
-+  let y = drawHeader(ctx, result, `${s(result.term).toUpperCase()} TERM NURSERY PROGRESS REPORT`);
+-  const { ML, CW, rect, text, doc, setColor } = ctx;
++  const { ML, CW } = ctx;
+   let y = drawHeader(ctx, result, `${s(result.term).toUpperCase()} TERM PUPIL'S PERFORMANCE REPORT`);
  
 -  y = drawInfoBar(ctx, y, [[
--    ["Session:", s(result.session)], ["Age:", s(result.age)],
--  ]]);
-+  // Pupil details (left) + attendance (right)
-+  const infoW = CW * 0.7, attW = CW * 0.28;
-+  const infoBottom = drawInfoBar({ ...ctx, CW: infoW } as Ctx, y, [
-+    [["Session:", s(result.session)], ["Age:", s(result.age)], ["Gender:", s(result.gender)]],
-+    [["D.O.B:", s(result.dob)], ["Height:", s(result.height)], ["Weight:", s(result.weight)]],
-+  ]);
-+  const attBottom = drawAttendanceBox(ctx, ML + CW * 0.72, y, attW, result);
++  // Session / Age on the left, attendance box on the right (same arrangement as the primary sheet).
++  const infoW = CW * 0.72, attW = CW * 0.26, attX = ML + infoW + CW * 0.02;
++  const infoBottom = drawInfoBar({ ...ctx, CW: infoW } as Ctx, y, [[
+     ["Session:", s(result.session)], ["Age:", s(result.age)],
+   ]]);
++  const attBottom = drawAttendanceBox(ctx, attX, y, attW, result);
 +  y = Math.max(infoBottom, attBottom);
 +  ctx.setY(y);
  
 -  const leftW = CW * 0.56, rightW = CW * 0.42, gap = CW * 0.02;
 -  const rightX = ML + leftW + gap;
 -  let leftY = y, rightY = y;
-+  const subjects = (result.subjects ?? []) as any[];
-+  const showPrev = result.term !== "First";
-+  const caOf = (sub: any) =>
-+    sub.cat1Total != null ? sub.cat1Total : (Number(sub.notes) || 0) + (Number(sub.assignment) || 0) + (Number(sub.test) || 0);
- 
-+  y = drawSectionTitle(ctx, y, "ACADEMIC PERFORMANCE");
+-
++  // Subject table now uses the full page width (no domain-rating column beside it).
    const cols: SubjectCol[] = [
 -    { header: "Subject", width: 0.30, align: "left", get: (sub) => s(sub.name, "Subject") },
 -    { header: "C.A.", width: 0.13, get: (sub: any) => s(sub.cat1Total ?? sub.notes) },
@@ -345,121 +360,97 @@ index c64200b..a1cd1bd 100644
 -    { header: "Total", width: 0.14, get: (sub) => s(sub.score) },
 -    { header: "Grade", width: 0.13, get: (sub) => s(sub.grade) },
 -    { header: "1st Term", width: 0.17, get: (sub: any) => s(sub.prevTerm1Total) },
-+    { header: "Subject", width: showPrev ? 0.24 : 0.30, align: "left", get: (sub) => s(sub.name, "Subject") },
-+    { header: "Notes", width: 0.07, obtainable: "10", get: (sub: any) => s(sub.notes) },
-+    { header: "Assignment", width: 0.07, obtainable: "10", get: (sub: any) => s(sub.assignment) },
-+    { header: "CAT", width: 0.07, obtainable: "20", get: (sub: any) => s(sub.test) },
-+    { header: "C.A.", width: 0.07, obtainable: "40", get: (sub: any) => s(caOf(sub)) },
-+    { header: "Exam", width: 0.07, obtainable: "60", get: (sub: any) => s(sub.examScore) },
-+    { header: "Total", width: 0.09, obtainable: "100", get: (sub: any) => (sub.obtainable && sub.obtainable !== 100 ? `${s(sub.score)}/${sub.obtainable}` : s(sub.score)) },
++    { header: "Subject", width: 0.34, align: "left", get: (sub) => s(sub.name, "Subject") },
++    { header: "C.A.", width: 0.13, obtainable: "40", get: (sub: any) => s(sub.cat1Total ?? sub.notes) },
++    { header: "Exam", width: 0.13, obtainable: "60", get: (sub: any) => s(sub.examScore) },
++    { header: "Total", width: 0.13, obtainable: "100", get: (sub) => s(sub.score) },
++    { header: "Grade", width: 0.11, get: (sub) => s(sub.grade) },
++    { header: "1st Term", width: 0.16, get: (sub: any) => s(sub.prevTerm1Total) },
    ];
 -  leftY = drawSubjectTable({ ...ctx, ML: ML, CW: leftW } as Ctx, leftY, cols, result.subjects ?? []);
-+  if (showPrev) cols.push({ header: "1st Term", width: 0.08, get: (sub: any) => s(sub.prevTerm1Total) });
-+  cols.push({ header: "Grade", width: 0.07, get: (sub) => s(sub.grade) });
-+  cols.push({ header: "Remark", width: showPrev ? 0.17 : 0.2, align: "left", get: (sub) => s(sub.remark) });
-+  y = drawSubjectTable(ctx, y, cols, subjects);
-+  ctx.setY(y);
- 
+-
 -  rightY = rightY; // start rated domains beside the table
 -  const domains: RatedDomain[] = (result.ratedDomains && result.ratedDomains.length > 0) ? result.ratedDomains : buildDefaultRatedDomains();
 -  domains.forEach((d) => { rightY = drawRatedDomainBlock(ctx, rightX, rightY, rightW, d); });
-+  y = drawGradeAnalysis(ctx, ML, y, CW, subjects, GRADING_SCALE);
-+  ctx.setY(y);
- 
-+  // Development ratings, split over two columns so the sheet stays one page.
-+  y = drawSectionTitle(ctx, y, "DEVELOPMENT & SOCIAL SKILLS");
-+  const domains: RatedDomain[] = (result.ratedDomains && result.ratedDomains.length > 0) ? result.ratedDomains : buildDefaultRatedDomains();
-+  const half = Math.ceil(domains.length / 2);
-+  const colW = CW * 0.49;
-+  let leftY = y, rightY = y;
-+  domains.slice(0, half).forEach((d) => { leftY = drawRatedDomainBlock(ctx, ML, leftY, colW, d); });
-+  domains.slice(half).forEach((d) => { rightY = drawRatedDomainBlock(ctx, ML + CW * 0.51, rightY, colW, d); });
-   y = Math.max(leftY, rightY) + 2;
+-
+-  y = Math.max(leftY, rightY) + 2;
++  y = drawSubjectTable(ctx, y, cols, result.subjects ?? []);
++  y += 2;
    ctx.setY(y);
  
--    y = ctx.checkBreak(y, 40);
--  const totalObtainable = (result.subjects?.length ?? 0) * 100;
-+  y = ctx.checkBreak(y, 40);
-+  const totalObtainable = subjects.reduce((a, sub) => a + (Number(sub.obtainable) || 100), 0);
-+  const posText = result.position ? `${ordinal(result.position)}${result.classSize ? ` of ${result.classSize}` : ""}` : "N/A";
-   const summaryBottom = drawSummaryBox(ctx, ML, y, CW * 0.5, "Performance Summary", [
-     ["Total Obtained", s(result.totalScore, "0")],
-     ["Total Obtainable", String(totalObtainable)],
--    ["Percentage", result.averageScore != null ? result.averageScore.toFixed(0) + "%" : "—"],
-+    ["% Average", result.averageScore != null ? Number(result.averageScore).toFixed(1) + "%" : "—"],
-     ["Grade", s(result.overallGrade)],
-     ["Remark", s(result.overallGrade ? GRADING_SCALE.find((g) => g.grade === result.overallGrade)?.remark : undefined)],
-+    ["Position in Class", posText],
-   ]);
-   const scaleBottom = drawGradeScaleBox(ctx, ML + CW * 0.52, y, CW * 0.46, GRADING_SCALE, "Grade Scale");
--
+     y = ctx.checkBreak(y, 40);
+@@ -953,16 +920,6 @@ function renderNursery(ctx: Ctx, result: Result): void {
    y = Math.max(summaryBottom, scaleBottom) + 2;
    ctx.setY(y);
  
-   rect(ML, y, CW, 6, C_PRIMARY);
-   doc.setFont("helvetica", "bold"); doc.setFontSize(7); setColor(C_WHITE);
+-  rect(ML, y, CW, 6, C_PRIMARY);
+-  doc.setFont("helvetica", "bold"); doc.setFontSize(7); setColor(C_WHITE);
 -  text("Domain Rating Key", ML + CW / 2, y + 4, { align: "center" });
-+  text("Development Rating Key", ML + CW / 2, y + 4, { align: "center" });
-   y += 6;
-   rect(ML, y, CW, 5, C_ROW_A, C_BORDER);
-   doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); setColor(C_TEXT);
-@@ -968,7 +1002,7 @@ function renderNursery(ctx: Ctx, result: Result): void {
+-  y += 6;
+-  rect(ML, y, CW, 5, C_ROW_A, C_BORDER);
+-  doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); setColor(C_TEXT);
+-  text(NURSERY_RATING_KEY.join("      "), ML + 3, y + 3.5);
+-  y += 8;
+-  ctx.setY(y);
+-
+   y = drawComment(ctx, "Class Teacher's Remark", s(result.teacherComment), undefined, y);
+   ctx.setY(y);
    y = drawComment(ctx, "Head Teacher's Remark", s(result.principalComment), undefined, y);
-   ctx.setY(y);
- 
--    y = ctx.checkBreak(y, 32);
-+  y = ctx.checkBreak(y, 32);
-   y += 2;
-   y = drawSignatureRow(ctx, y, "Class Teacher's Signature", getTeacherSignature(result.createdBy), "Head Teacher's Signature", getPrincipalSignature());
-   ctx.setY(y);
 diff --git a/result-generation-system/src/lib/services/results.ts b/result-generation-system/src/lib/services/results.ts
-index b94a289..5bc3017 100644
+index b94a289..0f1da4e 100644
 --- a/result-generation-system/src/lib/services/results.ts
 +++ b/result-generation-system/src/lib/services/results.ts
-@@ -36,11 +36,30 @@ interface BackendResult {
+@@ -36,11 +36,25 @@ interface BackendResult {
    house?: string;
    club?: string;
    age?: string;
-+  // Report-sheet extras (gender, dob, height, weight, classSize, ratedDomains,
-+  // checklistDomains, ...) — stored by the backend in results.extra_data.
-+  extra_data?: Record<string, unknown> | null;
++  extra_data?: Partial<Result> | null;
    _source?: 'sheets_fallback';
  }
  
-+const EXTRA_KEYS = [
-+  'gender', 'dob', 'height', 'weight', 'favColor', 'classSize', 'sessionAverage',
-+  'gradingScaleVariant', 'checklistDomains', 'ratedDomains',
-+] as const;
++// Report-sheet extras (gender, dob, height, weight, class size, Pre-School/Kindergarten
++// checklist, grading-scale variant…) have no DB column of their own; the backend keeps
++// them in the result's `extra_data` JSON blob.
++const EXTRA_KEYS = ['gender', 'dob', 'height', 'weight', 'favColor', 'classSize', 'sessionAverage',
++  'gradingScaleVariant', 'checklistDomains'] as const;
 +
-+/** Copies the report-sheet extras that are present on `data` into a plain object. */
-+function pickExtras(data: Partial<Result>): Record<string, unknown> {
-+  const out: Record<string, unknown> = {};
-+  EXTRA_KEYS.forEach((k) => {
-+    const v = (data as any)[k];
-+    if (v !== undefined) out[k] = v;
-+  });
-+  return out;
++function pickExtras(d: Partial<Result>): Record<string, unknown> {
++  const extra: Record<string, unknown> = {};
++  EXTRA_KEYS.forEach((k) => { if ((d as any)[k] !== undefined) extra[k] = (d as any)[k]; });
++  return extra;
 +}
 +
  function mapResult(r: BackendResult): Result {
 -  return {
-+  const x = (r.extra_data || {}) as Record<string, any>;
++  const x: any = r.extra_data || {};
 +  const out: Result = {
      $id: r.id,
      studentId: r.student_id,
      studentName: r.student_name,
-@@ -69,6 +88,10 @@ function mapResult(r: BackendResult): Result {
+@@ -69,17 +83,20 @@ function mapResult(r: BackendResult): Result {
      age: r.age,
      storageSource: r._source === 'sheets_fallback' ? 'sheets_fallback' : 'database',
    };
-+  EXTRA_KEYS.forEach((k) => {
-+    if (x[k] !== undefined && x[k] !== null) (out as any)[k] = x[k];
-+  });
++  EXTRA_KEYS.forEach((k) => { const v = x[k]; if (v !== undefined && v !== null) (out as any)[k] = v; });
 +  return out;
  }
  
  export const resultsService = {
-@@ -101,6 +124,7 @@ export const resultsService = {
+   calculateGrade(score: number): { grade: string; remark: string } {
+-    const g = GRADING_SCALE.find((g) => score >= g.min && score <= g.max);
++    // `min`-only match: fractional scores (e.g. 54.5) used to fall between bands and come out as F.
++    const g = GRADING_SCALE.find((g) => score >= g.min);
+     return g ? { grade: g.grade, remark: g.remark } : { grade: 'F', remark: 'Fail' };
+   },
+ 
+   /** Grade a single CAT (Notes + Assignment + Test, 20 marks max) against the 0-20 band scale. */
+   calculateCATGrade(score: number): { grade: string; remark: string } {
+-    const g = CAT_GRADING_SCALE.find((g) => score >= g.min && score <= g.max);
++    const g = CAT_GRADING_SCALE.find((g) => score >= g.min);
+     return g ? { grade: g.grade, remark: g.remark } : { grade: 'F', remark: 'Fail' };
+   },
+ 
+@@ -101,6 +118,7 @@ export const resultsService = {
        house: data.house,
        club: data.club,
        age: data.age,
@@ -467,75 +458,180 @@ index b94a289..5bc3017 100644
      };
      const res = await api.post<BackendResult>('/results', body);
      await clearByPrefix('results:');
-@@ -119,6 +143,7 @@ export const resultsService = {
+@@ -119,6 +137,7 @@ export const resultsService = {
      if (data.house !== undefined) body.house = data.house;
      if (data.club !== undefined) body.club = data.club;
      if (data.age !== undefined) body.age = data.age;
-+    Object.assign(body, pickExtras(data));
++    Object.assign(body, pickExtras(data)); // merged server-side into `extra_data`
      const res = await api.patch<BackendResult>(`/results/${resultId}`, body);
      await clearByPrefix('results:');
      return mapResult(res);
+diff --git a/result-generation-system/src/lib/statistics.ts b/result-generation-system/src/lib/statistics.ts
+index 6be63a0..1f3c2f4 100644
+--- a/result-generation-system/src/lib/statistics.ts
++++ b/result-generation-system/src/lib/statistics.ts
+@@ -1,15 +1,21 @@
+ import { Result, Subject } from '@/lib/types';
+ 
++// Pre-School / Kindergarten checklist reports carry no scores, so they have no average or grade
++// and must not be counted as a 0 / F in class statistics.
++const graded = (results: Result[]) => results.filter((r) => r.averageScore != null && !!r.overallGrade);
++
+ export const statisticsUtils = {
+   // Calculate class average
+-  calculateClassAverage: (results: Result[]): number => {
++  calculateClassAverage: (all: Result[]): number => {
++    const results = graded(all);
+     if (results.length === 0) return 0;
+     const total = results.reduce((sum, result) => sum + (result.averageScore || 0), 0);
+     return total / results.length;
+   },
+ 
+   // Get grade distribution
+-  getGradeDistribution: (results: Result[]): Record<string, number> => {
++  getGradeDistribution: (all: Result[]): Record<string, number> => {
++    const results = graded(all);
+     const distribution: Record<string, number> = {
+       A: 0, B: 0, C: 0, D: 0, E: 0, F: 0,
+     };
+@@ -25,7 +31,8 @@ export const statisticsUtils = {
+   },
+ 
+   // Calculate pass rate
+-  calculatePassRate: (results: Result[]): number => {
++  calculatePassRate: (all: Result[]): number => {
++    const results = graded(all);
+     if (results.length === 0) return 0;
+     const passed = results.filter(r => r.overallGrade !== 'F').length;
+     return (passed / results.length) * 100;
+@@ -33,7 +40,7 @@ export const statisticsUtils = {
+ 
+   // Get top performers
+   getTopPerformers: (results: Result[], count: number = 5): Result[] => {
+-    return [...results]
++    return [...graded(results)]
+       .sort((a, b) => (b.averageScore || 0) - (a.averageScore || 0))
+       .slice(0, count);
+   },
 diff --git a/result-generation-system/src/lib/types/index.ts b/result-generation-system/src/lib/types/index.ts
-index dc30730..cfa8eb9 100644
+index dc30730..cb31dff 100644
 --- a/result-generation-system/src/lib/types/index.ts
 +++ b/result-generation-system/src/lib/types/index.ts
-@@ -55,6 +55,10 @@ export interface Subject {
-   prevTerm1Total?: number;
-   prevTerm2Total?: number;
-   subjectPosition?: number;
-+  // Nursery term/CAT sheets: the maximum this entry is marked out of (40 for a
-+  // CAT-only entry, 100 once an exam score is included). Lets the overall
-+  // average be computed from percentages instead of mixed raw marks.
-+  obtainable?: number;
+@@ -107,8 +107,6 @@ export interface Result {
+   gradingScaleVariant?: GradingScaleVariant;
+   // Preschool: checklist domains, each item rated E / S / N
+   checklistDomains?: ChecklistDomain[];
+-  // Nursery: domains rated 4-3-2-1, plus the freeform items checked off
+-  ratedDomains?: RatedDomain[];
+   // Preschool "Class Data" panel (Image 1)
+   classSize?: string;
+   // Session-cumulative average across all terms so far (Image 3)
+@@ -394,8 +392,10 @@ export function calculateGradeWithScale(
+   score: number,
+   scale: readonly { min: number; max: number; grade: string; remark: string }[]
+ ): { grade: string; remark: string } {
+-  const g = scale.find((row) => score >= row.min && score <= row.max);
+-  return g ? { grade: g.grade, remark: g.remark } : { grade: scale[scale.length - 1].grade, remark: scale[scale.length - 1].remark };
++  // Match on `min` only (scales run high -> low). Matching min AND max left gaps for
++  // fractional scores (e.g. 69.95 between 60-69.9 and 70-100) that fell through to the worst grade.
++  const g = scale.find((row) => score >= row.min) ?? scale[scale.length - 1];
++  return { grade: g.grade, remark: g.remark };
  }
  
- export type Term = 'First' | 'Second' | 'Third';
-@@ -127,13 +131,44 @@ export type ReportStyle = 'preschool' | 'nursery' | 'primary' | 'standard' | 'mi
+ // ---------------------------------------------------------------------------
+@@ -507,95 +507,6 @@ export const buildDefaultChecklist = (): ChecklistDomain[] =>
+     items: d.items.map((label) => ({ label, mark: 'S' as ChecklistMark })),
+   }));
  
- export function getReportStyle(className: string, resultType: ResultType): ReportStyle {
-   if (resultType === 'Midterm') return 'midterm';
--  const c = (className || '').toLowerCase();
--  if (c.includes('pre') || c.includes('kg') || c.includes('kindergarten')) return 'preschool';
--  if (c.includes('nursery')) return 'nursery';
--  if (c.includes('primary') || c.includes('pri ')) return 'primary';
-+  // Normalise "Pre-School", "PRE_SCHOOL", "Nursery  1" etc. so detection does not
-+  // depend on exact punctuation, casing or spacing.
-+  const c = (className || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-+  // Pre-School = the E / S / N skills-checklist sheet (no scores).
-+  if (/(^| )(pre|kg\d*|creche|play ?group)( |$)|preschool|kindergarten/.test(c)) return 'preschool';
-+  // Nursery = its own scored sheet (Notes + Assignment + CAT + Exam, plus 4-3-2-1 domains).
-+  if (/nurs|reception/.test(c)) return 'nursery';
-+  if (/primary|(^| )pri( |$)|basic [1-6]/.test(c)) return 'primary';
-   return 'standard'; // JSS / SS / College
- }
- 
-+// ── Nursery scoring ─────────────────────────────────────────────────────────
-+// Every Nursery subject is recorded on ONE row: Notes (10) + Assignment (10) +
-+// CAT (20) = C.A. (40), plus the Exam (60). A CAT 1 / CAT 2 entry is marked out of
-+// 40 until an exam score is typed in; an Examination (term result) is always out
-+// of 100.
-+export const NURSERY_MAX = { notes: 10, assignment: 10, test: 20, examScore: 60 } as const;
-+export const NURSERY_CA_MAX = 40;
-+
-+export interface NurseryScoreInput {
-+  notes?: number; assignment?: number; test?: number; examScore?: number;
-+  /** Older nursery results saved only a single C.A. total — kept if no breakdown is entered. */
-+  cat1Total?: number;
-+}
-+export function scoreNurserySubject(s: NurseryScoreInput, resultType: ResultType) {
-+  const notes = Math.min(NURSERY_MAX.notes, Math.max(0, Number(s.notes) || 0));
-+  const assignment = Math.min(NURSERY_MAX.assignment, Math.max(0, Number(s.assignment) || 0));
-+  const test = Math.min(NURSERY_MAX.test, Math.max(0, Number(s.test) || 0));
-+  const exam = Math.min(NURSERY_MAX.examScore, Math.max(0, Number(s.examScore) || 0));
-+  const hasBreakdown = notes + assignment + test > 0;
-+  const cat1Total = hasBreakdown ? notes + assignment + test : Math.min(NURSERY_CA_MAX, Math.max(0, Number(s.cat1Total) || 0)); // the C.A. column on the sheet
-+  const obtainable = resultType === 'Examination' || exam > 0 ? 100 : NURSERY_CA_MAX;
-+  const score = Math.min(obtainable, cat1Total + exam);
-+  const pct = obtainable ? (score / obtainable) * 100 : 0;
-+  const g = GRADING_SCALE.find((x) => pct >= x.min && pct <= x.max);
-+  return { cat1Total, score, obtainable, pct, grade: g ? g.grade : 'F', remark: g ? g.remark : 'Fail' };
-+}
-+
- export type GradingScaleVariant = 'waec' | 'genius' | 'midterm';
- 
- export interface Class {
+-// ---------------------------------------------------------------------------
+-// Nursery rated domains (Image 2) — 5 domains, each item rated 4-3-2-1
+-// ---------------------------------------------------------------------------
+-
+-export interface RatedItem {
+-  label: string;
+-  rating: number; // 1-4
+-}
+-
+-export interface RatedDomain {
+-  title: string;
+-  items: RatedItem[];
+-}
+-
+-export const NURSERY_DOMAIN_TEMPLATE: { title: string; items: string[] }[] = [
+-  {
+-    title: 'Numeracy',
+-    items: [
+-      'Can count 1-10',
+-      'Can Identify Numbers 1-10',
+-      'Can trace Numbers 1-10',
+-      'Can count Objects 1-10',
+-      'Can Identify Numbers 1-20',
+-      'Can trace Numbers 1-20',
+-      'Can count Objects with 1-20',
+-    ],
+-  },
+-  {
+-    title: 'Literacy/Language Development',
+-    items: [
+-      'Can Sound A-G',
+-      'Can identify sounds A and B',
+-      'Can read pictures of single objects and letters',
+-      'Can identify, sound and match objects with letters',
+-      'Can sing Rhymes of the sounds A-G',
+-      'Can identify, sound and match with objects A-G',
+-      'Can colour Letters A-G',
+-    ],
+-  },
+-  {
+-    title: 'Knowledge and Grasp of the World',
+-    items: [
+-      'Can identify means of transport eg car, bus, boat',
+-      'Can identify water',
+-      'Can identify parts of their body eg head, eye, ear',
+-      'Can identify classroom objects eg table, chair, fan',
+-      'Can identify some animals and their young ones',
+-      'Can identify a house',
+-    ],
+-  },
+-  {
+-    title: 'Sensorial Education/Practical Life',
+-    items: [
+-      'Can identify colours eg Red, Yellow, Blue',
+-      'Can identify Shapes eg Circle, Triangle, Square',
+-      'Can open and close doors',
+-      'Can open and close books',
+-      'Can carry and pour water from jug to cup',
+-      'Can Pick Flowers',
+-    ],
+-  },
+-  {
+-    title: 'Physical and Health',
+-    items: [
+-      'Can Run',
+-      'Can Jump',
+-      'Can Stamp feet',
+-      'Can Dance',
+-      'Can Kick a Ball',
+-      'Can Clap their Hands',
+-    ],
+-  },
+-];
+-
+-/** Build a fresh nursery rated-domain checklist (default rating 3) */
+-export const buildDefaultRatedDomains = (): RatedDomain[] =>
+-  NURSERY_DOMAIN_TEMPLATE.map((d) => ({
+-    title: d.title,
+-    items: d.items.map((label) => ({ label, rating: 3 })),
+-  }));
+-
+-/** 4-3-2-1 legend for the Nursery rated domains (Image 2) */
+-export const NURSERY_RATING_KEY = [
+-  '4 - Excellent',
+-  '3 - Very Good',
+-  '2 - Good',
+-  '1 - Needs Improvement',
+-];
+-
+ /** Build a default 1-5 rating map (defaults to 3) for a list of labels */
+ export const buildDefaultRatings = (
+   labels: readonly string[],
