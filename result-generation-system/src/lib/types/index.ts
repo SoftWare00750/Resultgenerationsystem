@@ -107,8 +107,6 @@ export interface Result {
   gradingScaleVariant?: GradingScaleVariant;
   // Preschool: checklist domains, each item rated E / S / N
   checklistDomains?: ChecklistDomain[];
-  // Nursery: domains rated 4-3-2-1, plus the freeform items checked off
-  ratedDomains?: RatedDomain[];
   // Preschool "Class Data" panel (Image 1)
   classSize?: string;
   // Session-cumulative average across all terms so far (Image 3)
@@ -394,8 +392,10 @@ export function calculateGradeWithScale(
   score: number,
   scale: readonly { min: number; max: number; grade: string; remark: string }[]
 ): { grade: string; remark: string } {
-  const g = scale.find((row) => score >= row.min && score <= row.max);
-  return g ? { grade: g.grade, remark: g.remark } : { grade: scale[scale.length - 1].grade, remark: scale[scale.length - 1].remark };
+  // Match on `min` only (scales run high -> low). Matching min AND max left gaps for
+  // fractional scores (e.g. 69.95 between 60-69.9 and 70-100) that fell through to the worst grade.
+  const g = scale.find((row) => score >= row.min) ?? scale[scale.length - 1];
+  return { grade: g.grade, remark: g.remark };
 }
 
 // ---------------------------------------------------------------------------
@@ -506,95 +506,6 @@ export const buildDefaultChecklist = (): ChecklistDomain[] =>
     title: d.title,
     items: d.items.map((label) => ({ label, mark: 'S' as ChecklistMark })),
   }));
-
-// ---------------------------------------------------------------------------
-// Nursery rated domains (Image 2) — 5 domains, each item rated 4-3-2-1
-// ---------------------------------------------------------------------------
-
-export interface RatedItem {
-  label: string;
-  rating: number; // 1-4
-}
-
-export interface RatedDomain {
-  title: string;
-  items: RatedItem[];
-}
-
-export const NURSERY_DOMAIN_TEMPLATE: { title: string; items: string[] }[] = [
-  {
-    title: 'Numeracy',
-    items: [
-      'Can count 1-10',
-      'Can Identify Numbers 1-10',
-      'Can trace Numbers 1-10',
-      'Can count Objects 1-10',
-      'Can Identify Numbers 1-20',
-      'Can trace Numbers 1-20',
-      'Can count Objects with 1-20',
-    ],
-  },
-  {
-    title: 'Literacy/Language Development',
-    items: [
-      'Can Sound A-G',
-      'Can identify sounds A and B',
-      'Can read pictures of single objects and letters',
-      'Can identify, sound and match objects with letters',
-      'Can sing Rhymes of the sounds A-G',
-      'Can identify, sound and match with objects A-G',
-      'Can colour Letters A-G',
-    ],
-  },
-  {
-    title: 'Knowledge and Grasp of the World',
-    items: [
-      'Can identify means of transport eg car, bus, boat',
-      'Can identify water',
-      'Can identify parts of their body eg head, eye, ear',
-      'Can identify classroom objects eg table, chair, fan',
-      'Can identify some animals and their young ones',
-      'Can identify a house',
-    ],
-  },
-  {
-    title: 'Sensorial Education/Practical Life',
-    items: [
-      'Can identify colours eg Red, Yellow, Blue',
-      'Can identify Shapes eg Circle, Triangle, Square',
-      'Can open and close doors',
-      'Can open and close books',
-      'Can carry and pour water from jug to cup',
-      'Can Pick Flowers',
-    ],
-  },
-  {
-    title: 'Physical and Health',
-    items: [
-      'Can Run',
-      'Can Jump',
-      'Can Stamp feet',
-      'Can Dance',
-      'Can Kick a Ball',
-      'Can Clap their Hands',
-    ],
-  },
-];
-
-/** Build a fresh nursery rated-domain checklist (default rating 3) */
-export const buildDefaultRatedDomains = (): RatedDomain[] =>
-  NURSERY_DOMAIN_TEMPLATE.map((d) => ({
-    title: d.title,
-    items: d.items.map((label) => ({ label, rating: 3 })),
-  }));
-
-/** 4-3-2-1 legend for the Nursery rated domains (Image 2) */
-export const NURSERY_RATING_KEY = [
-  '4 - Excellent',
-  '3 - Very Good',
-  '2 - Good',
-  '1 - Needs Improvement',
-];
 
 /** Build a default 1-5 rating map (defaults to 3) for a list of labels */
 export const buildDefaultRatings = (

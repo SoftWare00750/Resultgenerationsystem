@@ -205,10 +205,10 @@ export default function AdminResultsPage() {
                         <TableCell>{result.class}</TableCell>
                         <TableCell>{result.term}</TableCell>
                         <TableCell>{result.resultType}</TableCell>
-                        <TableCell>{result.averageScore?.toFixed(2)}%</TableCell>
+                        <TableCell>{result.averageScore != null ? `${result.averageScore.toFixed(2)}%` : '—'}</TableCell>
                         <TableCell>
                           <span className="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-primary/10 text-primary">
-                            {result.overallGrade}
+                            {result.overallGrade || (result.subjects?.length ? '—' : 'Checklist')}
                           </span>
                         </TableCell>
                         <TableCell>

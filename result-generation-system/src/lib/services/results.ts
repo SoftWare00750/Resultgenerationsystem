@@ -36,11 +36,25 @@ interface BackendResult {
   house?: string;
   club?: string;
   age?: string;
+  extra_data?: Partial<Result> | null;
   _source?: 'sheets_fallback';
 }
 
+// Report-sheet extras (gender, dob, height, weight, class size, Pre-School/Kindergarten
+// checklist, grading-scale variant…) have no DB column of their own; the backend keeps
+// them in the result's `extra_data` JSON blob.
+const EXTRA_KEYS = ['gender', 'dob', 'height', 'weight', 'favColor', 'classSize', 'sessionAverage',
+  'gradingScaleVariant', 'checklistDomains'] as const;
+
+function pickExtras(d: Partial<Result>): Record<string, unknown> {
+  const extra: Record<string, unknown> = {};
+  EXTRA_KEYS.forEach((k) => { if ((d as any)[k] !== undefined) extra[k] = (d as any)[k]; });
+  return extra;
+}
+
 function mapResult(r: BackendResult): Result {
-  return {
+  const x: any = r.extra_data || {};
+  const out: Result = {
     $id: r.id,
     studentId: r.student_id,
     studentName: r.student_name,
@@ -69,17 +83,20 @@ function mapResult(r: BackendResult): Result {
     age: r.age,
     storageSource: r._source === 'sheets_fallback' ? 'sheets_fallback' : 'database',
   };
+  EXTRA_KEYS.forEach((k) => { const v = x[k]; if (v !== undefined && v !== null) (out as any)[k] = v; });
+  return out;
 }
 
 export const resultsService = {
   calculateGrade(score: number): { grade: string; remark: string } {
-    const g = GRADING_SCALE.find((g) => score >= g.min && score <= g.max);
+    // `min`-only match: fractional scores (e.g. 54.5) used to fall between bands and come out as F.
+    const g = GRADING_SCALE.find((g) => score >= g.min);
     return g ? { grade: g.grade, remark: g.remark } : { grade: 'F', remark: 'Fail' };
   },
 
   /** Grade a single CAT (Notes + Assignment + Test, 20 marks max) against the 0-20 band scale. */
   calculateCATGrade(score: number): { grade: string; remark: string } {
-    const g = CAT_GRADING_SCALE.find((g) => score >= g.min && score <= g.max);
+    const g = CAT_GRADING_SCALE.find((g) => score >= g.min);
     return g ? { grade: g.grade, remark: g.remark } : { grade: 'F', remark: 'Fail' };
   },
 
@@ -101,6 +118,7 @@ export const resultsService = {
       house: data.house,
       club: data.club,
       age: data.age,
+      extraData: pickExtras(data),
     };
     const res = await api.post<BackendResult>('/results', body);
     await clearByPrefix('results:');
@@ -119,6 +137,7 @@ export const resultsService = {
     if (data.house !== undefined) body.house = data.house;
     if (data.club !== undefined) body.club = data.club;
     if (data.age !== undefined) body.age = data.age;
+    Object.assign(body, pickExtras(data)); // merged server-side into `extra_data`
     const res = await api.patch<BackendResult>(`/results/${resultId}`, body);
     await clearByPrefix('results:');
     return mapResult(res);

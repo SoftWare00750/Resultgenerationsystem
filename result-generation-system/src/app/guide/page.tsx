@@ -264,7 +264,7 @@ function TeacherGuide() {
           items={[
             { title: "1. Student", body: "Choose the student, the term (First, Second or Third) and the result type: CAT 1, CAT 2, Examination or Midterm. Fill in house, club and bio details; the fields offered depend on the student’s class level." },
             { title: "2. Scores", body: "Subjects are pre-filled from the class’s subject list. Type each score; values above the maximum are clamped, and the grade and remark appear automatically. Use Add Subject for extra subjects. The table changes by result type and class level, see below." },
-            { title: "3. Report", body: "Enter the attendance summary (times school opened, present, absent) and rate the Affective Domain and Psychomotor Skills. Nursery uses a 4–3–2–1 rated checklist and Pre-School uses an E/S/N skills checklist." },
+            { title: "3. Report", body: "Enter the attendance summary (times school opened, present, absent) and rate the Affective Domain and Psychomotor Skills. Nursery has no rating sections (attendance only) and Pre-School uses an E/S/N skills checklist." },
             { title: "4. Comments", body: "Write the class teacher’s comment. The principal’s comment is optional. Press Save." },
           ]}
         />
@@ -356,7 +356,7 @@ function GradingGuide() {
           rows={[
             ["Midterm result type (any class)", "Midterm", "1st and 2nd C.A."],
             ["Pre, KG or Kindergarten", "Pre-School", "E / S / N skills checklist"],
-            ["Nursery", "Nursery", "C.A. + Exam, plus a 4–3–2–1 rated checklist"],
+            ["Nursery", "Nursery", "C.A. (40) + Exam (60), attendance only"],
             ["Primary", "Primary", "C.A. + Exam, plus Affective and Psychomotor ratings"],
             ["Anything else (JSS, SS)", "Standard", "CAT 1 + CAT 2 + Exam"],
           ]}

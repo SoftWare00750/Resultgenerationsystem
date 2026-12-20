@@ -5,7 +5,7 @@
  * on the class category / result type (see `getReportStyle`):
  *
  *   preschool -> Image 1  (E/S/N skills checklist, no scores)
- *   nursery   -> Image 2  (scored subjects + 4-3-2-1 rated domains)
+ *   nursery   -> scored subjects (C.A. 40 + Exam 60) + attendance only
  *   primary   -> Image 3  (scored subjects w/ session avg + affective/psychomotor)
  *   standard  -> Images 4-8 (JSS/SS: CA+Exam scoring, affective/psychomotor,
  *                            optional prior-term columns & class min/max/avg)
@@ -26,9 +26,6 @@ import {
   ChecklistMark,
   CHECKLIST_MARK_KEY,
   buildDefaultChecklist,
-  RatedDomain,
-  NURSERY_RATING_KEY,
-  buildDefaultRatedDomains,
   GRADING_SCALE_VARIANTS,
   WAEC_GRADING_SCALE,
   MIDTERM_GRADING_SCALE,
@@ -880,63 +877,33 @@ function renderPreschool(ctx: Ctx, result: Result): void {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// STYLE: nursery (Image 2) — scored cognitive subjects + 4-3-2-1 rated domains
+// STYLE: nursery — scored subjects (C.A. 40 + Exam 60) and attendance only; no domain/rating sections
 // ═══════════════════════════════════════════════════════════════════════════
 
-function drawRatedDomainBlock(ctx: Ctx, sx: number, sy: number, sw: number, domain: RatedDomain): number {
-  const { rect, text, doc, setColor } = ctx;
-  sy = ctx.checkBreak(sy, 6 + domain.items.length * 4.6 + 2);
-  rect(sx, sy, sw, 5.5, C_PRIMARY);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(6.8); setColor(C_WHITE);
-  text(domain.title.toUpperCase(), sx + 2, sy + 3.7);
-  const numW = sw * 0.08, labelW = sw - numW * 4;
-  [4, 3, 2, 1].forEach((n, i) => text(String(n), sx + labelW + numW * i + numW / 2, sy + 3.7, { align: "center" }));
-  sy += 5.5;
-  domain.items.forEach((item, idx) => {
-    const bg = idx % 2 === 0 ? C_ROW_A : C_ROW_B;
-    rect(sx, sy, sw, 4.6, bg, C_BORDER);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(6); setColor(C_TEXT);
-    const lines = doc.splitTextToSize(item.label, labelW - 2);
-    text(lines[0], sx + 1.5, sy + 3.2);
-    [4, 3, 2, 1].forEach((n, i) => {
-      if (item.rating === n) {
-        doc.setFont("helvetica", "bold"); setColor(C_PRIMARY);
-        text("\u2713", sx + labelW + numW * i + numW / 2, sy + 3.2, { align: "center" });
-        doc.setFont("helvetica", "normal"); setColor(C_TEXT);
-      }
-    });
-    sy += 4.6;
-  });
-  return sy + 2.5;
-}
-
 function renderNursery(ctx: Ctx, result: Result): void {
-  const { ML, CW, rect, text, doc, setColor } = ctx;
+  const { ML, CW } = ctx;
   let y = drawHeader(ctx, result, `${s(result.term).toUpperCase()} TERM PUPIL'S PERFORMANCE REPORT`);
 
-  y = drawInfoBar(ctx, y, [[
+  // Session / Age on the left, attendance box on the right (same arrangement as the primary sheet).
+  const infoW = CW * 0.72, attW = CW * 0.26, attX = ML + infoW + CW * 0.02;
+  const infoBottom = drawInfoBar({ ...ctx, CW: infoW } as Ctx, y, [[
     ["Session:", s(result.session)], ["Age:", s(result.age)],
   ]]);
+  const attBottom = drawAttendanceBox(ctx, attX, y, attW, result);
+  y = Math.max(infoBottom, attBottom);
+  ctx.setY(y);
 
-  const leftW = CW * 0.56, rightW = CW * 0.42, gap = CW * 0.02;
-  const rightX = ML + leftW + gap;
-  let leftY = y, rightY = y;
-
+  // Subject table now uses the full page width (no domain-rating column beside it).
   const cols: SubjectCol[] = [
-    { header: "Subject", width: 0.30, align: "left", get: (sub) => s(sub.name, "Subject") },
-    { header: "C.A.", width: 0.13, get: (sub: any) => s(sub.cat1Total ?? sub.notes) },
-    { header: "Exam", width: 0.13, get: (sub: any) => s(sub.examScore) },
-    { header: "Total", width: 0.14, get: (sub) => s(sub.score) },
-    { header: "Grade", width: 0.13, get: (sub) => s(sub.grade) },
-    { header: "1st Term", width: 0.17, get: (sub: any) => s(sub.prevTerm1Total) },
+    { header: "Subject", width: 0.34, align: "left", get: (sub) => s(sub.name, "Subject") },
+    { header: "C.A.", width: 0.13, obtainable: "40", get: (sub: any) => s(sub.cat1Total ?? sub.notes) },
+    { header: "Exam", width: 0.13, obtainable: "60", get: (sub: any) => s(sub.examScore) },
+    { header: "Total", width: 0.13, obtainable: "100", get: (sub) => s(sub.score) },
+    { header: "Grade", width: 0.11, get: (sub) => s(sub.grade) },
+    { header: "1st Term", width: 0.16, get: (sub: any) => s(sub.prevTerm1Total) },
   ];
-  leftY = drawSubjectTable({ ...ctx, ML: ML, CW: leftW } as Ctx, leftY, cols, result.subjects ?? []);
-
-  rightY = rightY; // start rated domains beside the table
-  const domains: RatedDomain[] = (result.ratedDomains && result.ratedDomains.length > 0) ? result.ratedDomains : buildDefaultRatedDomains();
-  domains.forEach((d) => { rightY = drawRatedDomainBlock(ctx, rightX, rightY, rightW, d); });
-
-  y = Math.max(leftY, rightY) + 2;
+  y = drawSubjectTable(ctx, y, cols, result.subjects ?? []);
+  y += 2;
   ctx.setY(y);
 
     y = ctx.checkBreak(y, 40);
@@ -951,16 +918,6 @@ function renderNursery(ctx: Ctx, result: Result): void {
   const scaleBottom = drawGradeScaleBox(ctx, ML + CW * 0.52, y, CW * 0.46, GRADING_SCALE, "Grade Scale");
 
   y = Math.max(summaryBottom, scaleBottom) + 2;
-  ctx.setY(y);
-
-  rect(ML, y, CW, 6, C_PRIMARY);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(7); setColor(C_WHITE);
-  text("Domain Rating Key", ML + CW / 2, y + 4, { align: "center" });
-  y += 6;
-  rect(ML, y, CW, 5, C_ROW_A, C_BORDER);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); setColor(C_TEXT);
-  text(NURSERY_RATING_KEY.join("      "), ML + 3, y + 3.5);
-  y += 8;
   ctx.setY(y);
 
   y = drawComment(ctx, "Class Teacher's Remark", s(result.teacherComment), undefined, y);

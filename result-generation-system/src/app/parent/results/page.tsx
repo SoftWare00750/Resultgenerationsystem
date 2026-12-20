@@ -255,7 +255,7 @@ export default function ParentResultsPage() {
                               </TableCell>
                               <TableCell>{result.totalScore}</TableCell>
                               <TableCell>
-                                {result.averageScore?.toFixed(1)}%
+                                {result.averageScore != null ? `${result.averageScore.toFixed(1)}%` : "—"}
                               </TableCell>
                               <TableCell>
                                 <span
@@ -263,7 +263,7 @@ export default function ParentResultsPage() {
                                     result.overallGrade
                                   )}`}
                                 >
-                                  {result.overallGrade}
+                                  {result.overallGrade || (result.subjects?.length ? "—" : "Checklist")}
                                 </span>
                               </TableCell>
                               <TableCell>
@@ -340,7 +340,28 @@ export default function ParentResultsPage() {
                 </div>
               </div>
 
-              {/* Subjects table */}
+              {/* Pre-School / Kindergarten reports are an E / S / N skills checklist, not scores */}
+              {!selectedResult.subjects?.length && selectedResult.checklistDomains?.length ? (
+                <div className="space-y-3">
+                  {selectedResult.checklistDomains.map((d) => (
+                    <div key={d.title} className="rounded-md border overflow-hidden">
+                      <div className="bg-muted px-3 py-2 text-xs font-semibold uppercase tracking-wide">{d.title}</div>
+                      <table className="w-full text-sm">
+                        <tbody>
+                          {d.items.map((it) => (
+                            <tr key={it.label} className="border-t">
+                              <td className="py-1.5 px-3">{it.label}</td>
+                              <td className="py-1.5 px-3 w-12 text-center font-semibold">{it.mark}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                  <p className="text-xs text-muted-foreground">E – Excellent · S – Satisfactory · N – Needs Improvement</p>
+                </div>
+              ) : (
+              <>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -372,7 +393,7 @@ export default function ParentResultsPage() {
                 </TableBody>
               </Table>
 
-              {/* Summary */}
+              {selectedResult.subjects?.length ? (
               <div className="grid grid-cols-3 gap-4 p-4 border rounded-lg">
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground">Total Score</p>
@@ -405,6 +426,9 @@ export default function ParentResultsPage() {
                   </p>
                 </div>
               </div>
+              ) : null}
+              </>
+              )}
 
               {/* Comments */}
               {(selectedResult.teacherComment ||
