@@ -1,15 +1,21 @@
 import { Result, Subject } from '@/lib/types';
 
+// Pre-School / Kindergarten checklist reports carry no scores, so they have no average or grade
+// and must not be counted as a 0 / F in class statistics.
+const graded = (results: Result[]) => results.filter((r) => r.averageScore != null && !!r.overallGrade);
+
 export const statisticsUtils = {
   // Calculate class average
-  calculateClassAverage: (results: Result[]): number => {
+  calculateClassAverage: (all: Result[]): number => {
+    const results = graded(all);
     if (results.length === 0) return 0;
     const total = results.reduce((sum, result) => sum + (result.averageScore || 0), 0);
     return total / results.length;
   },
 
   // Get grade distribution
-  getGradeDistribution: (results: Result[]): Record<string, number> => {
+  getGradeDistribution: (all: Result[]): Record<string, number> => {
+    const results = graded(all);
     const distribution: Record<string, number> = {
       A: 0, B: 0, C: 0, D: 0, E: 0, F: 0,
     };
@@ -25,7 +31,8 @@ export const statisticsUtils = {
   },
 
   // Calculate pass rate
-  calculatePassRate: (results: Result[]): number => {
+  calculatePassRate: (all: Result[]): number => {
+    const results = graded(all);
     if (results.length === 0) return 0;
     const passed = results.filter(r => r.overallGrade !== 'F').length;
     return (passed / results.length) * 100;
@@ -33,7 +40,7 @@ export const statisticsUtils = {
 
   // Get top performers
   getTopPerformers: (results: Result[], count: number = 5): Result[] => {
-    return [...results]
+    return [...graded(results)]
       .sort((a, b) => (b.averageScore || 0) - (a.averageScore || 0))
       .slice(0, count);
   },

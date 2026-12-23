@@ -26,9 +26,8 @@ import {
   ChecklistMark,
   CHECKLIST_MARK_KEY,
   buildDefaultChecklist,
-  RatedDomain,
-  NURSERY_RATING_KEY,
-  buildDefaultRatedDomains,
+  CHECKLIST_MARKS,
+  normalizeChecklist,
   GRADING_SCALE_VARIANTS,
   WAEC_GRADING_SCALE,
   MIDTERM_GRADING_SCALE,
@@ -761,7 +760,7 @@ function drawGradeLegend(ctx: Ctx, y: number, scale: readonly { min: number; max
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// STYLE: preschool (Image 1) — E/S/N skills checklist, no numeric scores
+// STYLE: preschool / kindergarten — 1-5 skills checklist, no numeric scores
 // ═══════════════════════════════════════════════════════════════════════════
 
 function renderPreschool(ctx: Ctx, result: Result): void {
@@ -820,9 +819,9 @@ function renderPreschool(ctx: Ctx, result: Result): void {
   y = Math.max(py, cy) + 3;
   ctx.setY(y);
 
-  // Checklist domains — 2-column grid of little tables, each with E/S/N ticks
+  // Checklist domains — 2-column grid of little tables, each with 1-5 ticks
   const domains: ChecklistDomain[] = (result.checklistDomains && result.checklistDomains.length > 0)
-    ? result.checklistDomains
+    ? normalizeChecklist(result.checklistDomains)
     : buildDefaultChecklist();
 
   const colGap = CW * 0.02;
@@ -835,8 +834,8 @@ function renderPreschool(ctx: Ctx, result: Result): void {
     rect(sx, sy, sw, 5.5, C_HEADER_BG, C_BORDER);
     doc.setFont("helvetica", "bold"); doc.setFontSize(6.8); setColor(C_PRIMARY);
     text(domain.title.toUpperCase(), sx + 2, sy + 3.7);
-    const markW = sw * 0.08, labelW = sw - markW * 3;
-    ["E", "S", "N"].forEach((m, i) => text(m, sx + labelW + markW * i + markW / 2, sy + 3.7, { align: "center" }));
+    const markW = sw * 0.07, labelW = sw - markW * CHECKLIST_MARKS.length;
+    CHECKLIST_MARKS.forEach((m, i) => text(String(m), sx + labelW + markW * i + markW / 2, sy + 3.7, { align: "center" }));
     sy += 5.5;
     domain.items.forEach((item, idx) => {
       const bg = idx % 2 === 0 ? C_ROW_A : C_ROW_B;
@@ -844,7 +843,7 @@ function renderPreschool(ctx: Ctx, result: Result): void {
       doc.setFont("helvetica", "normal"); doc.setFontSize(6); setColor(C_TEXT);
       const lines = doc.splitTextToSize(item.label, labelW - 2);
       text(lines[0], sx + 1.5, sy + 3.2);
-      ["E", "S", "N"].forEach((m, i) => {
+      CHECKLIST_MARKS.forEach((m, i) => {
         if (item.mark === m) {
           doc.setFont("helvetica", "bold"); setColor(C_PRIMARY);
           drawTick(ctx, sx + labelW + markW * i + markW / 2, sy + 2.4);
@@ -872,7 +871,7 @@ function renderPreschool(ctx: Ctx, result: Result): void {
   y += 6;
   rect(ML, y, CW, 5, C_ROW_A, C_BORDER);
   doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); setColor(C_TEXT);
-  const keyStr = (Object.entries(CHECKLIST_MARK_KEY) as [ChecklistMark, string][]).map(([k, v]) => `${k} = ${v}`).join("      ");
+  const keyStr = [...CHECKLIST_MARKS].reverse().map((k) => `${k} = ${CHECKLIST_MARK_KEY[k]}`).join("      ");
   text(keyStr, ML + 3, y + 3.5);
   y += 8;
   ctx.setY(y);
@@ -890,39 +889,12 @@ function renderPreschool(ctx: Ctx, result: Result): void {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// STYLE: nursery (Image 2) — scored cognitive subjects + 4-3-2-1 rated domains
+// STYLE: nursery — scored subjects: C.A. (40) + Exam (60), attendance only
 // ═══════════════════════════════════════════════════════════════════════════
 
-function drawRatedDomainBlock(ctx: Ctx, sx: number, sy: number, sw: number, domain: RatedDomain): number {
-  const { rect, text, doc, setColor } = ctx;
-  sy = ctx.checkBreak(sy, 6 + domain.items.length * 4.6 + 2);
-  rect(sx, sy, sw, 5.5, C_PRIMARY);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(6.8); setColor(C_WHITE);
-  text(domain.title.toUpperCase(), sx + 2, sy + 3.7);
-  const numW = sw * 0.08, labelW = sw - numW * 4;
-  [4, 3, 2, 1].forEach((n, i) => text(String(n), sx + labelW + numW * i + numW / 2, sy + 3.7, { align: "center" }));
-  sy += 5.5;
-  domain.items.forEach((item, idx) => {
-    const bg = idx % 2 === 0 ? C_ROW_A : C_ROW_B;
-    rect(sx, sy, sw, 4.6, bg, C_BORDER);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(6); setColor(C_TEXT);
-    const lines = doc.splitTextToSize(item.label, labelW - 2);
-    text(lines[0], sx + 1.5, sy + 3.2);
-    [4, 3, 2, 1].forEach((n, i) => {
-      if (item.rating === n) {
-        doc.setFont("helvetica", "bold"); setColor(C_PRIMARY);
-        drawTick(ctx, sx + labelW + numW * i + numW / 2, sy + 2.4);
-        doc.setFont("helvetica", "normal"); setColor(C_TEXT);
-      }
-    });
-    sy += 4.6;
-  });
-  return sy + 2.5;
-}
-
-// Nursery = a SCORED sheet: Notes (10) + Assignment (10) + CAT (20) = C.A. (40), plus Exam (60),
-// with 4-3-2-1 development ratings below. Deliberately different from the Pre-School sheet,
-// which has no scores and is built around the E / S / N skills checklist.
+// Nursery = a SCORED sheet: C.A. (40) + Exam (60) per subject. Attendance only — there are no
+// rating / development sections. Deliberately different from the Pre-School / Kindergarten
+// sheet, which has no scores and is built around the 1-5 skills checklist.
 function renderNursery(ctx: Ctx, result: Result): void {
   const { ML, CW, rect, text, doc, setColor } = ctx;
   let y = drawHeader(ctx, result, `${s(result.term).toUpperCase()} TERM NURSERY PROGRESS REPORT`);
@@ -944,13 +916,10 @@ function renderNursery(ctx: Ctx, result: Result): void {
 
   y = drawSectionTitle(ctx, y, "ACADEMIC PERFORMANCE");
   const cols: SubjectCol[] = [
-    { header: "Subject", width: showPrev ? 0.24 : 0.30, align: "left", get: (sub) => s(sub.name, "Subject") },
-    { header: "Notes", width: 0.07, obtainable: "10", get: (sub: any) => s(sub.notes) },
-    { header: "Assignment", width: 0.07, obtainable: "10", get: (sub: any) => s(sub.assignment) },
-    { header: "CAT", width: 0.07, obtainable: "20", get: (sub: any) => s(sub.test) },
-    { header: "C.A.", width: 0.07, obtainable: "40", get: (sub: any) => s(caOf(sub)) },
-    { header: "Exam", width: 0.07, obtainable: "60", get: (sub: any) => s(sub.examScore) },
-    { header: "Total", width: 0.09, obtainable: "100", get: (sub: any) => (sub.obtainable && sub.obtainable !== 100 ? `${s(sub.score)}/${sub.obtainable}` : s(sub.score)) },
+    { header: "Subject", width: showPrev ? 0.28 : 0.34, align: "left", get: (sub) => s(sub.name, "Subject") },
+    { header: "C.A.", width: 0.10, obtainable: "40", get: (sub: any) => s(caOf(sub)) },
+    { header: "Exam", width: 0.10, obtainable: "60", get: (sub: any) => s(sub.examScore) },
+    { header: "Total", width: 0.11, obtainable: "100", get: (sub: any) => (sub.obtainable && sub.obtainable !== 100 ? `${s(sub.score)}/${sub.obtainable}` : s(sub.score)) },
   ];
   if (showPrev) cols.push({ header: "1st Term", width: 0.08, get: (sub: any) => s(sub.prevTerm1Total) });
   cols.push({ header: "Grade", width: 0.07, get: (sub) => s(sub.grade) });
@@ -959,17 +928,6 @@ function renderNursery(ctx: Ctx, result: Result): void {
   ctx.setY(y);
 
   y = drawGradeAnalysis(ctx, ML, y, CW, subjects, GRADING_SCALE);
-  ctx.setY(y);
-
-  // Development ratings, split over two columns so the sheet stays one page.
-  y = drawSectionTitle(ctx, y, "DEVELOPMENT & SOCIAL SKILLS");
-  const domains: RatedDomain[] = (result.ratedDomains && result.ratedDomains.length > 0) ? result.ratedDomains : buildDefaultRatedDomains();
-  const half = Math.ceil(domains.length / 2);
-  const colW = CW * 0.49;
-  let leftY = y, rightY = y;
-  domains.slice(0, half).forEach((d) => { leftY = drawRatedDomainBlock(ctx, ML, leftY, colW, d); });
-  domains.slice(half).forEach((d) => { rightY = drawRatedDomainBlock(ctx, ML + CW * 0.51, rightY, colW, d); });
-  y = Math.max(leftY, rightY) + 2;
   ctx.setY(y);
 
   y = ctx.checkBreak(y, 40);
@@ -985,16 +943,6 @@ function renderNursery(ctx: Ctx, result: Result): void {
   ]);
   const scaleBottom = drawGradeScaleBox(ctx, ML + CW * 0.52, y, CW * 0.46, GRADING_SCALE, "Grade Scale");
   y = Math.max(summaryBottom, scaleBottom) + 2;
-  ctx.setY(y);
-
-  rect(ML, y, CW, 6, C_PRIMARY);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(7); setColor(C_WHITE);
-  text("Development Rating Key", ML + CW / 2, y + 4, { align: "center" });
-  y += 6;
-  rect(ML, y, CW, 5, C_ROW_A, C_BORDER);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); setColor(C_TEXT);
-  text(NURSERY_RATING_KEY.join("      "), ML + 3, y + 3.5);
-  y += 8;
   ctx.setY(y);
 
   y = drawComment(ctx, "Class Teacher's Remark", s(result.teacherComment), undefined, y);

@@ -106,13 +106,14 @@ export interface Result {
   // overflow store (i.e. Postgres was out of storage at the time). Absent
   // for normal, DB-backed records.
   storageSource?: 'database' | 'sheets_fallback';
+  // Client-side flag, never sent to the server: the save went through but the checklist we sent
+  // was not returned (an out-of-date backend without `extra_data`).
+  extrasDropped?: boolean;
   // ── Report-sheet extras, keyed by class category (see ReportStyle) ──────
   favColor?: string;
   gradingScaleVariant?: GradingScaleVariant;
-  // Preschool: checklist domains, each item rated E / S / N
+  // Pre-School / Kindergarten: checklist domains, each item scored 1-5
   checklistDomains?: ChecklistDomain[];
-  // Nursery: domains rated 4-3-2-1, plus the freeform items checked off
-  ratedDomains?: RatedDomain[];
   // Preschool "Class Data" panel (Image 1)
   classSize?: string;
   // Session-cumulative average across all terms so far (Image 3)
@@ -134,39 +135,35 @@ export function getReportStyle(className: string, resultType: ResultType): Repor
   // Normalise "Pre-School", "PRE_SCHOOL", "Nursery  1" etc. so detection does not
   // depend on exact punctuation, casing or spacing.
   const c = (className || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  // Pre-School = the E / S / N skills-checklist sheet (no scores).
+  // Pre-School / Kindergarten = the 1-5 skills-checklist sheet (no scores).
   if (/(^| )(pre|kg\d*|creche|play ?group)( |$)|preschool|kindergarten/.test(c)) return 'preschool';
-  // Nursery = its own scored sheet (Notes + Assignment + CAT + Exam, plus 4-3-2-1 domains).
+  // Nursery = its own scored sheet: C.A. (40) + Exam (60) per subject, attendance only (no rating sections).
   if (/nurs|reception/.test(c)) return 'nursery';
   if (/primary|(^| )pri( |$)|basic [1-6]/.test(c)) return 'primary';
   return 'standard'; // JSS / SS / College
 }
 
 // ── Nursery scoring ─────────────────────────────────────────────────────────
-// Every Nursery subject is recorded on ONE row: Notes (10) + Assignment (10) +
-// CAT (20) = C.A. (40), plus the Exam (60). A CAT 1 / CAT 2 entry is marked out of
-// 40 until an exam score is typed in; an Examination (term result) is always out
-// of 100.
-export const NURSERY_MAX = { notes: 10, assignment: 10, test: 20, examScore: 60 } as const;
-export const NURSERY_CA_MAX = 40;
+// Nursery is scored straight: C.A. (40) + Exam (60) = 100. A CAT 1 / CAT 2 entry is
+// marked out of 40 (C.A. only) until an exam score is typed in; an Examination
+// (term result) is always out of 100.
+export const NURSERY_MAX = { ca: 40, examScore: 60 } as const;
+export const NURSERY_CA_MAX = NURSERY_MAX.ca;
 
 export interface NurseryScoreInput {
-  notes?: number; assignment?: number; test?: number; examScore?: number;
-  /** Older nursery results saved only a single C.A. total — kept if no breakdown is entered. */
-  cat1Total?: number;
+  cat1Total?: number; examScore?: number;
+  /** Older nursery results broke C.A. into Notes + Assignment + CAT — summed if no single C.A. is entered. */
+  notes?: number; assignment?: number; test?: number;
 }
 export function scoreNurserySubject(s: NurseryScoreInput, resultType: ResultType) {
-  const notes = Math.min(NURSERY_MAX.notes, Math.max(0, Number(s.notes) || 0));
-  const assignment = Math.min(NURSERY_MAX.assignment, Math.max(0, Number(s.assignment) || 0));
-  const test = Math.min(NURSERY_MAX.test, Math.max(0, Number(s.test) || 0));
+  const legacy = (Number(s.notes) || 0) + (Number(s.assignment) || 0) + (Number(s.test) || 0);
+  const cat1Total = Math.min(NURSERY_MAX.ca, Math.max(0, Number(s.cat1Total) || legacy)); // the C.A. column on the sheet
   const exam = Math.min(NURSERY_MAX.examScore, Math.max(0, Number(s.examScore) || 0));
-  const hasBreakdown = notes + assignment + test > 0;
-  const cat1Total = hasBreakdown ? notes + assignment + test : Math.min(NURSERY_CA_MAX, Math.max(0, Number(s.cat1Total) || 0)); // the C.A. column on the sheet
-  const obtainable = resultType === 'Examination' || exam > 0 ? 100 : NURSERY_CA_MAX;
+  const obtainable = resultType === 'Examination' || exam > 0 ? 100 : NURSERY_MAX.ca;
   const score = Math.min(obtainable, cat1Total + exam);
   const pct = obtainable ? (score / obtainable) * 100 : 0;
-  const g = GRADING_SCALE.find((x) => pct >= x.min && pct <= x.max);
-  return { cat1Total, score, obtainable, pct, grade: g ? g.grade : 'F', remark: g ? g.remark : 'Fail' };
+  const g = GRADING_SCALE.find((x) => pct >= x.min) ?? GRADING_SCALE[GRADING_SCALE.length - 1];
+  return { cat1Total, score, obtainable, pct, grade: g.grade, remark: g.remark };
 }
 
 export type GradingScaleVariant = 'waec' | 'genius' | 'midterm';
@@ -429,15 +426,33 @@ export function calculateGradeWithScale(
   score: number,
   scale: readonly { min: number; max: number; grade: string; remark: string }[]
 ): { grade: string; remark: string } {
-  const g = scale.find((row) => score >= row.min && score <= row.max);
-  return g ? { grade: g.grade, remark: g.remark } : { grade: scale[scale.length - 1].grade, remark: scale[scale.length - 1].remark };
+  // Match on `min` only (scales run high -> low). Matching min AND max left gaps for
+  // fractional scores (e.g. 69.95 between 60-69.9 and 70-100) that fell through to the worst grade.
+  const g = scale.find((row) => score >= row.min) ?? scale[scale.length - 1];
+  return { grade: g.grade, remark: g.remark };
 }
 
 // ---------------------------------------------------------------------------
-// Preschool checklist (Image 1) — 7 domains, each item rated E / S / N
+// Pre-School / Kindergarten checklist — domains of skills, each scored 1-5
 // ---------------------------------------------------------------------------
 
-export type ChecklistMark = 'E' | 'S' | 'N';
+export type ChecklistMark = 1 | 2 | 3 | 4 | 5;
+export const CHECKLIST_MARKS: ChecklistMark[] = [1, 2, 3, 4, 5];
+
+/** Older checklists were saved as E / S / N letters; map them onto the 1-5 scale. */
+export function normalizeChecklistMark(m: unknown): ChecklistMark {
+  const n = Number(m);
+  if (n >= 1 && n <= 5) return Math.round(n) as ChecklistMark;
+  const letter = String(m ?? '').trim().toUpperCase();
+  if (letter === 'E') return 5;
+  if (letter === 'S') return 3;
+  if (letter === 'N') return 1;
+  return 3;
+}
+
+/** Re-types every item's mark so legacy E/S/N and string values always come back as 1-5. */
+export const normalizeChecklist = (domains: ChecklistDomain[] | undefined | null): ChecklistDomain[] =>
+  (domains ?? []).map((d) => ({ ...d, items: (d.items ?? []).map((it) => ({ ...it, mark: normalizeChecklistMark(it.mark) })) }));
 
 export interface ChecklistItem {
   label: string;
@@ -450,12 +465,14 @@ export interface ChecklistDomain {
 }
 
 export const CHECKLIST_MARK_KEY: Record<ChecklistMark, string> = {
-  E: 'Excellent',
-  S: 'Satisfactory',
-  N: 'Needs Improvement',
+  5: 'Excellent',
+  4: 'Very Good',
+  3: 'Good',
+  2: 'Fair',
+  1: 'Needs Improvement',
 };
 
-/** Default preschool checklist template — teachers tick E/S/N per item */
+/** Default preschool checklist template — teachers score each item 1-5 */
 export const PRESCHOOL_DOMAIN_TEMPLATE: { title: string; items: string[] }[] = [
   {
     title: 'Sensorial Education',
@@ -535,101 +552,16 @@ export const PRESCHOOL_DOMAIN_TEMPLATE: { title: string; items: string[] }[] = [
   },
 ];
 
-/** Build a fresh checklist (default mark 'S') from the template above */
+/** Build a fresh checklist (default mark 3) from the template above */
 export const buildDefaultChecklist = (): ChecklistDomain[] =>
   PRESCHOOL_DOMAIN_TEMPLATE.map((d) => ({
     title: d.title,
-    items: d.items.map((label) => ({ label, mark: 'S' as ChecklistMark })),
+    items: d.items.map((label) => ({ label, mark: 3 as ChecklistMark })),
   }));
 
 // ---------------------------------------------------------------------------
 // Nursery rated domains (Image 2) — 5 domains, each item rated 4-3-2-1
 // ---------------------------------------------------------------------------
-
-export interface RatedItem {
-  label: string;
-  rating: number; // 1-4
-}
-
-export interface RatedDomain {
-  title: string;
-  items: RatedItem[];
-}
-
-export const NURSERY_DOMAIN_TEMPLATE: { title: string; items: string[] }[] = [
-  {
-    title: 'Numeracy',
-    items: [
-      'Can count 1-10',
-      'Can Identify Numbers 1-10',
-      'Can trace Numbers 1-10',
-      'Can count Objects 1-10',
-      'Can Identify Numbers 1-20',
-      'Can trace Numbers 1-20',
-      'Can count Objects with 1-20',
-    ],
-  },
-  {
-    title: 'Literacy/Language Development',
-    items: [
-      'Can Sound A-G',
-      'Can identify sounds A and B',
-      'Can read pictures of single objects and letters',
-      'Can identify, sound and match objects with letters',
-      'Can sing Rhymes of the sounds A-G',
-      'Can identify, sound and match with objects A-G',
-      'Can colour Letters A-G',
-    ],
-  },
-  {
-    title: 'Knowledge and Grasp of the World',
-    items: [
-      'Can identify means of transport eg car, bus, boat',
-      'Can identify water',
-      'Can identify parts of their body eg head, eye, ear',
-      'Can identify classroom objects eg table, chair, fan',
-      'Can identify some animals and their young ones',
-      'Can identify a house',
-    ],
-  },
-  {
-    title: 'Sensorial Education/Practical Life',
-    items: [
-      'Can identify colours eg Red, Yellow, Blue',
-      'Can identify Shapes eg Circle, Triangle, Square',
-      'Can open and close doors',
-      'Can open and close books',
-      'Can carry and pour water from jug to cup',
-      'Can Pick Flowers',
-    ],
-  },
-  {
-    title: 'Physical and Health',
-    items: [
-      'Can Run',
-      'Can Jump',
-      'Can Stamp feet',
-      'Can Dance',
-      'Can Kick a Ball',
-      'Can Clap their Hands',
-    ],
-  },
-];
-
-/** Build a fresh nursery rated-domain checklist (default rating 3) */
-export const buildDefaultRatedDomains = (): RatedDomain[] =>
-  NURSERY_DOMAIN_TEMPLATE.map((d) => ({
-    title: d.title,
-    items: d.items.map((label) => ({ label, rating: 3 })),
-  }));
-
-/** 4-3-2-1 legend for the Nursery rated domains (Image 2) */
-export const NURSERY_RATING_KEY = [
-  '4 - Excellent',
-  '3 - Very Good',
-  '2 - Good',
-  '1 - Needs Improvement',
-];
 
 /** Build a default 1-5 rating map (defaults to 3) for a list of labels */
 export const buildDefaultRatings = (

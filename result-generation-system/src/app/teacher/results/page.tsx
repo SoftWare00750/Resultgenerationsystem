@@ -42,10 +42,9 @@ import {
   AFFECTIVE_TRAITS, PSYCHOMOTOR_SKILLS,
   HOUSE_OPTIONS, CLUB_OPTIONS, buildDefaultRatings,
   getSubjectsByCategory, getReportStyle, ReportStyle,
-  ChecklistDomain, ChecklistMark, buildDefaultChecklist, CHECKLIST_MARK_KEY,
-  RatedDomain, buildDefaultRatedDomains, NURSERY_RATING_KEY,
+  ChecklistDomain, ChecklistMark, CHECKLIST_MARKS, buildDefaultChecklist, normalizeChecklist, CHECKLIST_MARK_KEY,
   GradingScaleVariant, MIDTERM_GRADING_SCALE, calculateGradeWithScale,
-  scoreNurserySubject, NURSERY_MAX,
+  scoreNurserySubject,
 } from "@/lib/types";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { getOrdinalSuffix } from "@/lib/utils";
@@ -158,7 +157,7 @@ function RatingTable({
   );
 }
 
-// ─── Preschool checklist editor (E / S / N per item) ───────────────────────────
+// ─── Pre-School / Kindergarten checklist editor (1-5 per item) ─────────────────
 function ChecklistEditor({
   domains,
   onChange,
@@ -185,9 +184,9 @@ function ChecklistEditor({
             <tbody>
               {domain.items.map((item, ii) => (
                 <tr key={item.label} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="py-1.5 px-3 w-[70%]">{item.label}</td>
-                  {(['E', 'S', 'N'] as ChecklistMark[]).map((m) => (
-                    <td key={m} className="py-1.5 px-1 text-center w-[10%]">
+                  <td className="py-1.5 px-3 w-[60%]">{item.label}</td>
+                  {CHECKLIST_MARKS.map((m) => (
+                    <td key={m} className="py-1.5 px-1 text-center w-[6%]">
                       <button
                         type="button"
                         onClick={() => setMark(di, ii, m)}
@@ -208,59 +207,8 @@ function ChecklistEditor({
         </div>
       ))}
       <p className="text-xs text-muted-foreground px-1">
-        {Object.entries(CHECKLIST_MARK_KEY).map(([k, v]) => `${k} = ${v}`).join('   ·   ')}
+        {[...CHECKLIST_MARKS].reverse().map((k) => `${k} = ${CHECKLIST_MARK_KEY[k]}`).join('   ·   ')}
       </p>
-    </div>
-  );
-}
-
-// ─── Nursery rated-domain editor (4-3-2-1 per item) ────────────────────────────
-function RatedDomainEditor({
-  domains,
-  onChange,
-}: {
-  domains: RatedDomain[];
-  onChange: (domains: RatedDomain[]) => void;
-}) {
-  const setRating = (domainIdx: number, itemIdx: number, rating: number) => {
-    const next = domains.map((d, di) => {
-      if (di !== domainIdx) return d;
-      return { ...d, items: d.items.map((it, ii) => (ii === itemIdx ? { ...it, rating } : it)) };
-    });
-    onChange(next);
-  };
-
-  return (
-    <div className="space-y-4">
-      {domains.map((domain, di) => (
-        <div key={domain.title} className="rounded-md border overflow-hidden">
-          <div className="bg-green-900 text-white text-xs font-semibold px-3 py-2 uppercase tracking-wide flex justify-between">
-            <span>{domain.title}</span>
-            <span className="flex gap-3">{[4, 3, 2, 1].map((n) => <span key={n} className="w-4 text-center">{n}</span>)}</span>
-          </div>
-          <table className="w-full text-sm">
-            <tbody>
-              {domain.items.map((item, ii) => (
-                <tr key={item.label} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="py-1.5 px-3 w-[64%]">{item.label}</td>
-                  {[4, 3, 2, 1].map((n) => (
-                    <td key={n} className="py-1.5 px-1 text-center w-[9%]">
-                      <input
-                        type="radio"
-                        name={`${domain.title}-${item.label}`}
-                        checked={item.rating === n}
-                        onChange={() => setRating(di, ii, n)}
-                        className="cursor-pointer accent-green-700"
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
-      <p className="text-xs text-muted-foreground px-1">{NURSERY_RATING_KEY.join('   ·   ')}</p>
     </div>
   );
 }
@@ -305,7 +253,6 @@ export default function TeacherResultsPage() {
   const [psychomotor, setPsychomotor] = useState<Record<string, number>>(buildDefaultRatings(PSYCHOMOTOR_SKILLS));
   const [subjects, setSubjects] = useState<AssessmentSubject[]>([]);
   const [checklistDomains, setChecklistDomains] = useState<ChecklistDomain[]>(buildDefaultChecklist());
-  const [ratedDomains, setRatedDomains] = useState<RatedDomain[]>(buildDefaultRatedDomains());
 
   // Which report-sheet layout this result will render as — drives which
   // fields/tabs are shown below (see getReportStyle in lib/types).
@@ -383,10 +330,10 @@ export default function TeacherResultsPage() {
 
   // Per-field max marks for each breakdown field
   const FIELD_MAX: Record<string, number> = {
-    notes: isNursery ? NURSERY_MAX.notes : 5,
-    assignment: isNursery ? NURSERY_MAX.assignment : 5,
-    test: isNursery ? NURSERY_MAX.test : 10,
-    cat1Total: reportStyle === 'primary' ? 40 : 20,
+    notes: 5,
+    assignment: 5,
+    test: 10,
+    cat1Total: reportStyle === 'primary' || isNursery ? 40 : 20,
     cat2Total: 20, examScore: 60,
     midtermCA1: 10, midtermCA2: 10,
   };
@@ -479,8 +426,7 @@ export default function TeacherResultsPage() {
     if (r.attendance) setAttendance(r.attendance);
     setAffective({ ...buildDefaultRatings(AFFECTIVE_TRAITS), ...(r.affectiveDomain || {}) });
     setPsychomotor({ ...buildDefaultRatings(PSYCHOMOTOR_SKILLS), ...(r.psychomotorSkills || {}) });
-    if (r.checklistDomains) setChecklistDomains(r.checklistDomains);
-    if (r.ratedDomains) setRatedDomains(r.ratedDomains);
+    if (r.checklistDomains) setChecklistDomains(normalizeChecklist(r.checklistDomains));
     setSubjects((r.subjects || []).map((sub: any) => {
       const base = { ...emptySubject(sub.name), ...sub } as AssessmentSubject;
       // Older Nursery/Primary CATs were saved as Notes+Assignment+Test; carry the
@@ -527,7 +473,7 @@ export default function TeacherResultsPage() {
 
     try {
       if (editingResult) {
-        await resultsService.updateResult(editingResult.$id, {
+        const updated = await resultsService.updateResult(editingResult.$id, {
           subjects:          isChecklistOnly ? [] : subjects,
           teacherComment:    formData.teacherComment,
           attendance,
@@ -543,9 +489,9 @@ export default function TeacherResultsPage() {
           favColor:          formData.favColor,
           classSize:         formData.classSize,
           checklistDomains:  isChecklistOnly ? checklistDomains : undefined,
-          ratedDomains:      reportStyle === 'nursery' && !isMidterm ? ratedDomains : undefined,
         });
-        toast.success('Result updated successfully');
+        if (updated.extrasDropped) toast.warning('Saved, but the server did not store the skills checklist — the backend needs to be updated. Update it, then save again.');
+        else toast.success('Result updated successfully');
         setDialogOpen(false);
         resetForm();
         fetchData();
@@ -580,9 +526,10 @@ export default function TeacherResultsPage() {
         classSize:       formData.classSize,
         gradingScaleVariant: reportStyle === 'standard' ? formData.gradingScaleVariant : undefined,
         checklistDomains: isChecklistOnly ? checklistDomains : undefined,
-        ratedDomains:    reportStyle === 'nursery' && !isMidterm ? ratedDomains : undefined,
       });
-      if (saved.storageSource === 'sheets_fallback') {
+      if (saved.extrasDropped) {
+        toast.warning('Saved, but the server did not store the skills checklist — the backend needs to be updated. Update it, then open this result and save again.');
+      } else if (saved.storageSource === 'sheets_fallback') {
         toast.warning('Result saved to backup storage — the main database is full. It will still show up everywhere as normal.');
       } else {
         toast.success('Result saved successfully');
@@ -610,7 +557,6 @@ export default function TeacherResultsPage() {
     setPsychomotor(buildDefaultRatings(PSYCHOMOTOR_SKILLS));
     setSubjects([]);
     setChecklistDomains(buildDefaultChecklist());
-    setRatedDomains(buildDefaultRatedDomains());
     setNewSubjectName('');
     setActiveTab('student');
   };
@@ -716,7 +662,7 @@ export default function TeacherResultsPage() {
                   <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="student">1. Student</TabsTrigger>
                     <TabsTrigger value="scores"   disabled={!selectedStudent}>2. Scores</TabsTrigger>
-                    <TabsTrigger value="report"   disabled={!selectedStudent}>3. Report</TabsTrigger>
+                    <TabsTrigger value="report"   disabled={!selectedStudent}>{(reportStyle === 'nursery' || reportStyle === 'preschool') && !isMidterm ? '3. Attendance' : '3. Report'}</TabsTrigger>
                     <TabsTrigger value="comments" disabled={!selectedStudent}>4. Comments</TabsTrigger>
                   </TabsList>
 
@@ -919,10 +865,10 @@ export default function TeacherResultsPage() {
                   {/* ── Tab 2: Scores ── */}
                   <TabsContent value="scores" className="space-y-4 pt-4">
                     {reportStyle === 'preschool' && !isMidterm ? (
-                      /* ── Pre-School: E/S/N skills checklist, no numeric scores (Image 1) ── */
+                      /* ── Pre-School / Kindergarten: 1-5 skills checklist, no numeric scores ── */
                       <>
                         <p className="text-xs text-muted-foreground -mt-1">
-                          Tick E (Excellent), S (Satisfactory) or N (Needs Improvement) for each skill.
+                          Score each skill from 1 to 5 (5 = Excellent, 1 = Needs Improvement).
                         </p>
                         <ChecklistEditor domains={checklistDomains} onChange={setChecklistDomains} />
                         <div className="flex justify-between pt-2">
@@ -953,8 +899,8 @@ export default function TeacherResultsPage() {
                             ? 'Enter 1st C.A. (max 10) + 2nd C.A. (max 10) for each subject. Total = 20, graded as a percentage.'
                             : isNursery
                               ? (formData.resultType === 'Examination'
-                                  ? 'Nursery term result: Notes (max 10) + Assignment (max 10) + CAT (max 20) = C.A. (40), plus Exam (max 60). Total = 100.'
-                                  : 'Nursery: Notes (max 10) + Assignment (max 10) + CAT (max 20) = 40. Enter the Exam score (max 60) once exams are written — the total then becomes out of 100.')
+                                  ? 'Nursery term result: C.A. (max 40) + Exam (max 60). Total = 100.'
+                                  : 'Nursery: C.A. out of 40. Enter the Exam score (max 60) once exams are written — the total then becomes out of 100.')
                             : formData.resultType === 'Examination'
                               ? (reportStyle === 'primary'
                                   ? 'Enter each subject\u2019s C.A. (max 40) and Exam score (max 60). Total = 100.'
@@ -977,10 +923,7 @@ export default function TeacherResultsPage() {
                                   </>
                                 ) : isNursery ? (
                                   <>
-                                    <TableHead className="w-[80px] text-center">Notes<br /><span className="text-xs text-muted-foreground">(max 10)</span></TableHead>
-                                    <TableHead className="w-[90px] text-center">Assignment<br /><span className="text-xs text-muted-foreground">(max 10)</span></TableHead>
-                                    <TableHead className="w-[80px] text-center">CAT<br /><span className="text-xs text-muted-foreground">(max 20)</span></TableHead>
-                                    <TableHead className="w-[70px] text-center">C.A.<br /><span className="text-xs text-muted-foreground">(40)</span></TableHead>
+                                    <TableHead className="w-[90px] text-center">C.A.<br /><span className="text-xs text-muted-foreground">(max 40)</span></TableHead>
                                     <TableHead className="w-[80px] text-center">Exam<br /><span className="text-xs text-muted-foreground">(max 60)</span></TableHead>
                                   </>
                                 ) : formData.resultType === 'Examination' ? (
@@ -1029,18 +972,9 @@ export default function TeacherResultsPage() {
                                   ) : isNursery ? (
                                     <>
                                       <TableCell>
-                                        <Input type="number" min="0" max="10" className="h-8 text-center"
-                                          value={s.notes || ''} onChange={e => handleScoreChange(i, 'notes', e.target.value)} />
+                                        <Input type="number" min="0" max="40" className="h-8 text-center"
+                                          value={s.cat1Total || ''} onChange={e => handleScoreChange(i, 'cat1Total', e.target.value)} />
                                       </TableCell>
-                                      <TableCell>
-                                        <Input type="number" min="0" max="10" className="h-8 text-center"
-                                          value={s.assignment || ''} onChange={e => handleScoreChange(i, 'assignment', e.target.value)} />
-                                      </TableCell>
-                                      <TableCell>
-                                        <Input type="number" min="0" max="20" className="h-8 text-center"
-                                          value={s.test || ''} onChange={e => handleScoreChange(i, 'test', e.target.value)} />
-                                      </TableCell>
-                                      <TableCell className="text-center font-semibold bg-muted/20">{s.cat1Total || 0}</TableCell>
                                       <TableCell>
                                         <Input type="number" min="0" max="60" className="h-8 text-center"
                                           value={s.examScore || ''} onChange={e => handleScoreChange(i, 'examScore', e.target.value)} />
@@ -1158,16 +1092,7 @@ export default function TeacherResultsPage() {
                       )}
                     </div>
 
-                    {reportStyle === 'nursery' && !isMidterm ? (
-                      /* ── Nursery: 4-3-2-1 rated domains instead of Affective/Psychomotor (Image 2) ── */
-                      <div>
-                        <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
-                          <span className="inline-block w-2.5 h-2.5 rounded-full bg-green-800" />
-                          Domain Ratings
-                        </h3>
-                        <RatedDomainEditor domains={ratedDomains} onChange={setRatedDomains} />
-                      </div>
-                    ) : reportStyle === 'preschool' && !isMidterm ? null : (
+                    {(reportStyle === 'nursery' || reportStyle === 'preschool') && !isMidterm ? null : (
                       <>
                         {/* Affective domain */}
                         <RatingTable
@@ -1263,10 +1188,10 @@ export default function TeacherResultsPage() {
                         <TableCell>{r.class}</TableCell>
                         <TableCell>{r.term}</TableCell>
                         <TableCell>{r.resultType}</TableCell>
-                        <TableCell>{r.averageScore?.toFixed(1)}%</TableCell>
+                        <TableCell>{r.averageScore != null ? `${r.averageScore.toFixed(1)}%` : '—'}</TableCell>
                         <TableCell>
                           <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800">
-                            {r.overallGrade}
+                            {r.overallGrade || (r.subjects?.length ? '—' : 'Checklist')}
                           </span>
                         </TableCell>
                         <TableCell>{r.position ? getOrdinalSuffix(r.position) : 'N/A'}</TableCell>

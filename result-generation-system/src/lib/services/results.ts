@@ -4,7 +4,7 @@
  */
 
 import { api } from '../api';
-import { Result, Subject, GRADING_SCALE, CAT_GRADING_SCALE } from '../types';
+import { Result, Subject, GRADING_SCALE, CAT_GRADING_SCALE, normalizeChecklist } from '../types';
 import { getDecrypted, setEncrypted, clearByPrefix } from '../secureCache';
 
 const CACHE_KEY_ALL = 'results:all';
@@ -44,7 +44,7 @@ interface BackendResult {
 
 const EXTRA_KEYS = [
   'gender', 'dob', 'height', 'weight', 'favColor', 'classSize', 'sessionAverage',
-  'gradingScaleVariant', 'checklistDomains', 'ratedDomains',
+  'gradingScaleVariant', 'checklistDomains',
 ] as const;
 
 /** Copies the report-sheet extras that are present on `data` into a plain object. */
@@ -91,18 +91,28 @@ function mapResult(r: BackendResult): Result {
   EXTRA_KEYS.forEach((k) => {
     if (x[k] !== undefined && x[k] !== null) (out as any)[k] = x[k];
   });
+  // Checklist marks are 1-5; older results were saved as E / S / N letters.
+  if (out.checklistDomains) out.checklistDomains = normalizeChecklist(out.checklistDomains);
+  return out;
+}
+
+/** A backend without `extra_data` silently drops the checklist; flag that so the UI can say so. */
+function flagDropped(out: Result, r: BackendResult, sent: Partial<Result>): Result {
+  const x = (r.extra_data || {}) as Record<string, any>;
+  if (sent.checklistDomains?.length && !x.checklistDomains) out.extrasDropped = true;
   return out;
 }
 
 export const resultsService = {
   calculateGrade(score: number): { grade: string; remark: string } {
-    const g = GRADING_SCALE.find((g) => score >= g.min && score <= g.max);
+    // `min`-only match: fractional scores (e.g. 54.5) used to fall between bands and come out as F.
+    const g = GRADING_SCALE.find((g) => score >= g.min);
     return g ? { grade: g.grade, remark: g.remark } : { grade: 'F', remark: 'Fail' };
   },
 
   /** Grade a single CAT (Notes + Assignment + Test, 20 marks max) against the 0-20 band scale. */
   calculateCATGrade(score: number): { grade: string; remark: string } {
-    const g = CAT_GRADING_SCALE.find((g) => score >= g.min && score <= g.max);
+    const g = CAT_GRADING_SCALE.find((g) => score >= g.min);
     return g ? { grade: g.grade, remark: g.remark } : { grade: 'F', remark: 'Fail' };
   },
 
@@ -128,7 +138,7 @@ export const resultsService = {
     };
     const res = await api.post<BackendResult>('/results', body);
     await clearByPrefix('results:');
-    return mapResult(res);
+    return flagDropped(mapResult(res), res, data);
   },
 
   async updateResult(resultId: string, data: Partial<Result>): Promise<Result> {
@@ -146,7 +156,7 @@ export const resultsService = {
     Object.assign(body, pickExtras(data));
     const res = await api.patch<BackendResult>(`/results/${resultId}`, body);
     await clearByPrefix('results:');
-    return mapResult(res);
+    return flagDropped(mapResult(res), res, data);
   },
 
   async publishResult(resultId: string): Promise<Result> {
